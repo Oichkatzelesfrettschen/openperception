@@ -46,14 +46,14 @@ Predictions:
 
 ## GATE-003 runs without simulation
 
-`specs/VALIDATORS_FRAMEWORK.md` defines the GATE-003 rule as CIEDE2000 between Brettel 1997 simulated colors: at least 10 for protan and deutan, at least 8 for tritan. `tools/validators/cvd.py` computes Oklab distance between each variant's unsimulated colors. The CIEDE2000 implementation used here matches the Sharma, Wu and Dalal (2005) test pairs to 1e-4. The spec's rule, applied to each variant under its own deficiency:
+`specs/VALIDATORS_FRAMEWORK.md` defines the GATE-003 rule as CIEDE2000 between Brettel 1997 simulated colors: at least 10 for protan and deutan, at least 8 for tritan. `tools/validators/cvd.py` computes Oklab distance between each variant's unsimulated colors. The CIEDE2000 implementation used here matches the Sharma, Wu and Dalal (2005) test pairs to 1e-4. The spec's rule, applied to each variant under its own deficiency, as the gate's `simulated_de2000` measures it once the simulated check lands (8-bit Brettel output):
 
 | Pair | Gate today (unsimulated Oklab) | Spec rule (Brettel CIEDE2000) |
 |---|---|---|
-| protan/primary-vs-accent and protan/danger-vs-ally | 0.265 PASS | 8.9, below 10 |
+| protan/primary-vs-accent and protan/danger-vs-ally | 0.265 PASS | 9.0, below 10 |
 | tritan/interactable-vs-disabled | 0.204 PASS | 13.4, passes 8 |
-| deutan, lowest pair (primary-vs-accent) | 0.247 PASS | 17.7, passes 10 |
-| default/primary-vs-accent (no variant applies) | 0.251 PASS | 7.1 under protan |
+| deutan, lowest pair (primary-vs-accent) | 0.247 PASS | 17.6, passes 10 |
+| default/primary-vs-accent (no variant applies) | 0.251 PASS | 7.2 under protan |
 
 Under the spec's rule, only the protan variant's primary and accent pair fails. Applying the Oklab floor of 0.15 to simulated colors, a rule neither file states, would also flag tritan interactable-vs-disabled (0.114). The gate passes the protan variant, which fails for the viewers it serves. The fix lands separately: the gate gains the simulated check, and the protan primaryStrong moves to #281F97.
 
