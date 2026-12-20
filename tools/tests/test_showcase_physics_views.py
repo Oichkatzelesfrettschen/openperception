@@ -128,8 +128,8 @@ def test_portable_path_forms(monkeypatch, tmp_path) -> None:
     )
     assert spv.portable_path(repo / "artifacts" / ".." / "tokens") == "tokens"
     (repo / "artifacts").mkdir(parents=True)
-    monkeypatch.chdir(repo)
-    assert spv.portable_path(Path("artifacts/panel.png")) == "artifacts/panel.png"
+    monkeypatch.chdir(repo / "artifacts")
+    assert spv.portable_path(Path("panel.png")) == "artifacts/panel.png"
     link = tmp_path / "link"
     link.symlink_to(repo)
     assert spv.portable_path(link / "artifacts" / "panel.png") == "artifacts/panel.png"
@@ -151,7 +151,7 @@ def test_committed_showcase_manifests_record_portable_paths() -> None:
             if value.startswith(spv.SIBLING_PREFIX + "/"):
                 sibling = value[len(spv.SIBLING_PREFIX) + 1 :].split("/")[0]
                 assert sibling in spv.SOURCE_ROOTS, (name, value)
-            elif not value.startswith(GENERATED_PREFIX):
+            elif not value.startswith(GENERATED_PREFIX + "/"):
                 # Panels under generated/ are build outputs the repository ignores.
                 assert (spv.REPO_ROOT / value).exists(), (name, value)
 
