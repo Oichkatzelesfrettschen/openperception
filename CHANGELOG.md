@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `requirements-dev.txt` for development dependencies
 - Daltonization module (`daltonize.py` -- Fidaner and Simple methods)
 - CLI fully implemented (`main.py` -- simulate, daltonize, info subcommands)
+- OLED terminal palette (`tokens/terminal-oled-daltonized.json`), its checker, search and multi-model sweep (`tools/terminal_palette*.py`), emitted Claude Code, GNOME Console, bat and mod outputs, and a Claude Code recoloring mod (`examples/terminal/claude-code-mod/`)
+- Achromat-style floor: same-font-style code roles differ in cube-root luminance
+- Daltonized Dracula, Catppuccin, consensus and soft OpenPerception palettes from `tools/terminal_palette_family.py`, with the dichromat-axis explorer and a colour-science cross-check (`docs/terminal-palette-families.md`)
 
 ### Research Updates (2026-03-19)
 - Updated CVD_RESEARCH_REPORT.md with 2025-2026 findings: simulation accuracy study, gene therapy trial results, NVIDIA daltonization, WCAG 3.0/APCA status
