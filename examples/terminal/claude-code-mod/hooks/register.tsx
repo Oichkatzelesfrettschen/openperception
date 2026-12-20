@@ -1,35 +1,38 @@
 import type { Register } from 'claude-code'
 
 // Role colors are tokens/terminal/mod-palette.json from openperception
-// (tools/terminal_palette.py emit --target mod-palette); a role pair keeps an
+// (tools/terminal_palette.py emit --target mod-palette). A role pair keeps an
 // Oklab distance of at least 0.10 under simulated protan, deutan and tritan
-// vision, and bold or italic adds a cue that does not depend on hue.
+// vision (Machado 2009 at severities 0.1 to 1.0, Brettel 1997, Viénot 1999),
+// with text at 7:1 or more on black under each; bold keywords and italic
+// comments add a cue that does not depend on hue. Under achromatopsia the
+// roles differ by lightness alone, and several pairs fall below 0.01.
 export const ROLES = {
   keyword: {
-    color: "#75c6ff",
+    color: "#48b1ff",
     bold: true
   },
   type: {
-    color: "#40f9fe"
+    color: "#6efdff"
   },
   function: {
-    color: "#f3e205"
+    color: "#fabf00"
   },
   string: {
-    color: "#e88224"
+    color: "#ed8b4b"
   },
   number: {
-    color: "#bf7ec7"
+    color: "#a792b1"
   },
   constant: {
-    color: "#aee2a6"
+    color: "#dfeea0"
   },
   comment: {
-    color: "#7e7b79",
+    color: "#747870",
     italic: true
   },
   plain: {
-    color: "#b2b3af"
+    color: "#b0c3c2"
   }
 } as const
 

@@ -12,15 +12,15 @@
 				<key>background</key>
 				<string>#000000</string>
 				<key>foreground</key>
-				<string>#b2b3af</string>
+				<string>#b0c3c2</string>
 				<key>caret</key>
-				<string>#b2b3af</string>
+				<string>#b0c3c2</string>
 				<key>selection</key>
 				<string>#2a2d3a</string>
 				<key>lineHighlight</key>
 				<string>#111111</string>
 				<key>gutterForeground</key>
-				<string>#7e7b79</string>
+				<string>#747870</string>
 			</dict>
 		</dict>
 		<dict>
@@ -31,7 +31,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#7e7b79</string>
+				<string>#747870</string>
 				<key>fontStyle</key>
 				<string>italic</string>
 			</dict>
@@ -44,7 +44,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#e88224</string>
+				<string>#ed8b4b</string>
 			</dict>
 		</dict>
 		<dict>
@@ -55,7 +55,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#bf7ec7</string>
+				<string>#a792b1</string>
 			</dict>
 		</dict>
 		<dict>
@@ -66,7 +66,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#aee2a6</string>
+				<string>#dfeea0</string>
 			</dict>
 		</dict>
 		<dict>
@@ -77,7 +77,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#75c6ff</string>
+				<string>#48b1ff</string>
 				<key>fontStyle</key>
 				<string>bold</string>
 			</dict>
@@ -90,7 +90,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#40f9fe</string>
+				<string>#6efdff</string>
 			</dict>
 		</dict>
 		<dict>
@@ -101,7 +101,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#f3e205</string>
+				<string>#fabf00</string>
 			</dict>
 		</dict>
 		<dict>
@@ -112,7 +112,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#75c6ff</string>
+				<string>#48b1ff</string>
 				<key>fontStyle</key>
 				<string>bold</string>
 			</dict>
@@ -125,7 +125,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#40f9fe</string>
+				<string>#6efdff</string>
 			</dict>
 		</dict>
 		<dict>
@@ -136,7 +136,7 @@
 			<key>settings</key>
 			<dict>
 				<key>background</key>
-				<string>#064172</string>
+				<string>#04138e</string>
 			</dict>
 		</dict>
 		<dict>
@@ -147,7 +147,7 @@
 			<key>settings</key>
 			<dict>
 				<key>background</key>
-				<string>#672d00</string>
+				<string>#5d0b0f</string>
 			</dict>
 		</dict>
 	</array>

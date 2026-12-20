@@ -23,12 +23,12 @@
     "rate_limit_empty": "#343746",
     "briefLabelYou": "#8be9fd",
     "briefLabelClaude": "#bd93f9",
-    "text": "#b2b3af",
-    "diffAdded": "#092f52",
-    "diffAddedDimmed": "#0a2036",
-    "diffAddedWord": "#064172",
-    "diffRemoved": "#4a2003",
-    "diffRemovedDimmed": "#321707",
-    "diffRemovedWord": "#672d00"
+    "text": "#b0c3c2",
+    "diffAdded": "#030e76",
+    "diffAddedDimmed": "#010858",
+    "diffAddedWord": "#04138e",
+    "diffRemoved": "#4c080b",
+    "diffRemovedDimmed": "#380406",
+    "diffRemovedWord": "#5d0b0f"
   }
 }

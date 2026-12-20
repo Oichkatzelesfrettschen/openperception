@@ -1,53 +1,53 @@
 {
   "name": "OpenPerception OLED Daltonized",
   "schemaVersion": 1,
-  "description": "Terminal palette for a pure-black (OLED) background whose code roles stay separable under simulated protan, deutan and tritan dichromacy.",
+  "description": "Terminal palette for a pure-black (OLED) background whose code roles stay separable under simulated protan, deutan and tritan dichromacy and anomalous trichromacy (Machado 2009 at severities 0.1 to 1.0, Brettel 1997, Viénot 1999), with text contrast held under simulation.",
   "background": "#000000",
-  "foreground": "#b2b3af",
+  "foreground": "#b0c3c2",
   "ansi": [
     "#000000",
-    "#e88224",
-    "#aee2a6",
-    "#f3e205",
-    "#4674fd",
-    "#bf7ec7",
-    "#40f9fe",
-    "#b2b3af",
-    "#7e7b79",
-    "#fa9c52",
-    "#c2f1bb",
-    "#f9ef81",
-    "#75c6ff",
-    "#d69add",
-    "#a4fcfe",
+    "#ed8b4b",
+    "#dfeea0",
+    "#fabf00",
+    "#6773b6",
+    "#a792b1",
+    "#6efdff",
+    "#b0c3c2",
+    "#747870",
+    "#fca672",
+    "#e3f0ae",
+    "#ffdb8c",
+    "#48b1ff",
+    "#bba9c4",
+    "#8bfdfe",
     "#e8e8e8"
   ],
   "codeRoles": {
     "keyword": {
-      "color": "#75c6ff",
+      "color": "#48b1ff",
       "bold": true
     },
     "type": {
-      "color": "#40f9fe"
+      "color": "#6efdff"
     },
     "function": {
-      "color": "#f3e205"
+      "color": "#fabf00"
     },
     "string": {
-      "color": "#e88224"
+      "color": "#ed8b4b"
     },
     "number": {
-      "color": "#bf7ec7"
+      "color": "#a792b1"
     },
     "constant": {
-      "color": "#aee2a6"
+      "color": "#dfeea0"
     },
     "comment": {
-      "color": "#7e7b79",
+      "color": "#747870",
       "italic": true
     },
     "plain": {
-      "color": "#b2b3af"
+      "color": "#b0c3c2"
     }
   },
   "claudeAnsiRoles": {
@@ -59,12 +59,12 @@
     "decorator": 8
   },
   "diff": {
-    "diffAdded": "#092f52",
-    "diffAddedDimmed": "#0a2036",
-    "diffAddedWord": "#064172",
-    "diffRemoved": "#4a2003",
-    "diffRemovedDimmed": "#321707",
-    "diffRemovedWord": "#672d00"
+    "diffAdded": "#030e76",
+    "diffAddedDimmed": "#010858",
+    "diffAddedWord": "#04138e",
+    "diffRemoved": "#4c080b",
+    "diffRemovedDimmed": "#380406",
+    "diffRemovedWord": "#5d0b0f"
   },
   "claudeUi": {
     "claude": "#bd93f9",
@@ -94,19 +94,24 @@
     "minTextContrast": 7,
     "minDimContrast": 4.5,
     "maxContrast": 18,
-    "minDiffTextContrast": 4.5
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3
   },
   "dimRoles": [
     "comment"
   ],
   "simulation": {
-    "model": "Machado2009",
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
     "severity": 1,
     "deficiencies": [
       "protan",
       "deutan",
       "tritan"
-    ]
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
   },
-  "provenance": "Code roles from a seeded random search plus local refinement in OKLCH that maximizes the minimum pairwise Oklab distance across normal vision and the three simulated dichromacies, under per-role hue windows, chroma floors, lightness caps for glare and the contrast floors in thresholds."
+  "provenance": "Code roles and ANSI blue from tools/terminal_palette_search.py roles (seed 11, 120000 steps, then 60000 steps from that result with a 1 percent contrast margin), maximizing the worst Oklab separation over normal vision, Machado 2009 at severities 0.1 to 1.0, Viénot 1999 and Brettel 1997 at severities 0.5 and 1.0, under the contrast floors in thresholds held for normal and simulated vision. Bright ANSI slots raise Oklab lightness by up to 0.07 at 85 percent chroma under the glare cap; slot 12 carries the keyword color. Diff backgrounds from tools/terminal_palette_search.py diff. The earlier palette, searched under Machado 2009 at severity 1.0 alone, failed Brettel 1997 tritan at 0.092 (docs/terminal-palette-cvd-falsification.md)."
 }
