@@ -22,7 +22,7 @@ cmake --build . --config Release
 
 ```bash
 cd algorithms/libDaltonLens/build
-./tests/test_simulation
+./test_simulation
 ```
 
 ## Notes

@@ -59,7 +59,7 @@ cmake .. -DCMAKE_BUILD_TYPE=Release
 make
 
 # Run tests (requires ground truth images)
-./tests/test_simulation
+./test_simulation
 ```
 
 ### Development Tools
@@ -151,7 +151,7 @@ Ground truth images are stored in `tests/images/` for regression testing.
 
 ```bash
 cd algorithms/libDaltonLens/build
-./tests/test_simulation
+./test_simulation
 ```
 
 Compares C output against Python ground truth with tolerance of 1 byte difference per channel.
