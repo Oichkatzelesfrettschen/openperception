@@ -35,7 +35,7 @@ objective alone let the keyword pink drain to gray (`#9c9c9c`).
 
 ## Results
 
-Built on a CachyOS WSL host (Python 3.14, NumPy, scipy 1.18.1), eight SLSQP
+Built with Python 3.14, NumPy and scipy 1.18.1, eight SLSQP
 starts per identity level; every committed spec passes all 176 checks of
 `tools/terminal_palette.py check` (the 167 earlier checks plus the
 achromat-style pairs) and the multi-model sweep.
@@ -43,7 +43,7 @@ achromat-style pairs) and the multi-model sweep.
 | Family | Strictest feasible identity level | Distance to anchor | Prediction |
 |---|---|---|---|
 | OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
-| Dracula | hue band 45°, ceiling 1.5 times | 0.180 | holds (needs 30° or more) |
+| Dracula | hue band 30°, ceiling 1.5 times | 0.160 | holds (needs 30° or more) |
 | Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **fails**: predicted 20° or less |
 | Consensus of the three | hue band 45°, ceiling 4.0 times | 0.219 | no prediction |
 
@@ -51,9 +51,21 @@ The identity levels widen hue band and chroma ceiling together, strictest
 first. The chroma ceiling bounds the full Oklab chroma; an earlier build
 bounded only the component along the anchor hue, which let a role 45° off
 its anchor reach 1.41 times the ceiling, and a test now holds each committed
-spec to its recorded level. The first sweep, with the hue band alone, found Catppuccin feasible at
-30°; adding the chroma ceiling to keep it pastel moved the strictest
-feasible level to 45° with a 2.5 times ceiling.
+spec to its recorded level. The first sweep, with the hue band alone, found
+Catppuccin feasible at 30°; adding the chroma ceiling to keep it pastel moved
+the strictest feasible level to 45° with a 2.5 times ceiling.
+
+The chroma floor has two forms. The radial form holds the chroma component
+along the anchor hue at 0.5 of the anchor's chroma or more. It is linear, so
+each SLSQP subproblem stays convex in that block, and it is stricter than the
+chroma form, which bounds the full Oklab chroma. Each level tries the radial
+form first, then the chroma form, and the spec records the winning form as
+`chromaFloor`. Neither form alone finds every feasible level. With the
+chroma form alone, Dracula reaches a 30° band at distance 0.160, against 45°
+and 0.180 under the radial form, while Catppuccin finds no feasible start at
+any level, although the chroma form's feasible set contains the radial
+form's. SLSQP linearizes the non-convex floor and misses points that the
+radial run reaches.
 
 Before the projection, the diff backgrounds reached Oklab chroma 0.191 (mean
 0.131) at hue 265°, the sRGB blue-primary corner, because the diff search
@@ -119,6 +131,11 @@ Consequences:
   floor; it applies where bold and italic render (bat, delta, the Claude Code
   recoloring mod), and Claude Code's fixed ANSI code-block slots carry no font
   style.
+- The adopted palette predates the achromat-style floor and fails it: held to
+  0.05, its same-style pairs type and constant (both italic) differ by 0.006
+  in gray level, function and plain by 0.027, and string and number by
+  0.034. Its spec leaves the floor unset, so `check` passes it on the 167
+  earlier checks alone. The soft revision keeps its hues and passes the floor.
 
 ## Independent recomputation
 
@@ -129,7 +146,7 @@ Oklab separations match `terminal_palette.py check` to 2e-4 for every palette
 and deficiency, with the same worst pair, and a test holds them to that
 tolerance. It also reports CAM16-UCS (Li et al. 2017; average surround,
 adapting luminance 64/π × 0.2 cd/m², background 20), where the worst
-simulated pairs measure ΔE′ 11.5 to 16.5. The two spaces name the same worst
+simulated pairs measure ΔE′ 11.5 to 16.4. The two spaces name the same worst
 pair in 4 of 15 palette-deficiency cells: CAM16-UCS compresses colorfulness
 logarithmically (M′ = ln(1 + 0.0228 M) / 0.0228), so the pair that clears the
 Oklab floor by the smallest margin is often not the pair closest in
@@ -139,7 +156,7 @@ CAM16-UCS.
 |---|---|---|---|---|
 | OpenPerception OLED Daltonized | 0.1175 | 0.1146 | 0.1132 | 14.05 |
 | OpenPerception OLED Daltonized Soft | 0.1140 | 0.1026 | 0.1017 | 11.97 |
-| Dracula Daltonized OLED | 0.1015 | 0.1031 | 0.1085 | 13.42 |
+| Dracula Daltonized OLED | 0.1040 | 0.1029 | 0.1030 | 12.83 |
 | Catppuccin Daltonized OLED | 0.1013 | 0.1041 | 0.1034 | 11.50 |
 | Consensus Daltonized OLED | 0.1035 | 0.1035 | 0.1116 | 12.15 |
 
@@ -204,3 +221,16 @@ python3 tools/terminal_palette_preview.py --family tokens/upstream/dracula.json 
 SLSQP coordinates move with the floating-point environment, so a rebuild on
 another host can return different hex values that pass the same floors; the
 committed specs are the record, and the tests hold them to the floors.
+
+## Review conjectures tested
+
+- Two-dimensional packing. Hypothesis: with the green-magenta axis at less
+  than half strength, an 8-role palette is a packing of disks of radius 0.05
+  in the plane of lightness and the 63° chroma component. Projected onto that
+  plane, the committed specs keep their closest pairs 0.107 (adopted), 0.098
+  (soft), 0.033 (Dracula, keyword and function), 0.045 (Catppuccin) and 0.034
+  (consensus) apart, so four of five palettes keep a pair closer than 0.10 in
+  that plane and separate it through the third axis; the hypothesis fails.
+- Radial floor blocking tighter levels. Hypothesis: the radial chroma floor
+  excludes feasible tighter levels. Confirmed for Dracula (30° in place of
+  45°) and refuted for Catppuccin, which leads to the two-form search above.
