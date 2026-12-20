@@ -223,3 +223,34 @@ def test_validate_source_cache_links_reads_git_tracked_pages_through_symlink(
     link.symlink_to(repo, target_is_directory=True)
 
     assert validate_source_cache_links(link) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "One `tick opens here.\n\n- [Report](<../../research/topic/REPORT MAIN.md>)\n\nA `tick closes here.",
+        "Mention `<!--` in code.\n\n- [Report](<../../research/topic/REPORT MAIN.md>)\n\nThen `-->` again.",
+        "~~~\n[Example](../../research/topic/MISSING.md)\n~~~~\n\n- [Report](<../../research/topic/REPORT MAIN.md>)",
+        "- [Report](../../research/topic/REPORT%20MAIN.md?plain=1#scope)",
+    ],
+)
+def test_validate_source_cache_links_keeps_real_links_beside_code(
+    tmp_path: Path, text: str
+) -> None:
+    _cache_with_report(tmp_path, text)
+
+    assert validate_source_cache_links(tmp_path) == []
+
+
+def test_validate_source_cache_links_reads_drive_letter_as_path(tmp_path: Path) -> None:
+    _cache_with_report(
+        tmp_path,
+        "- [Report](<../../research/topic/REPORT MAIN.md>)\n- [Drive](C:/MISSING.md)",
+    )
+
+    errors = validate_source_cache_links(tmp_path)
+
+    assert any(
+        "links to missing repo path" in error and "MISSING.md" in error
+        for error in errors
+    )

@@ -17,10 +17,14 @@ MARKDOWN_LINK_PATTERN = re.compile(
     r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)"
 )
 REFERENCE_DEFINITION_PATTERN = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>\n]*>|\S+)", re.M)
+# A fence closes on a line of at least as many of its characters, or at the
+# end of the document; a code span stays inside one paragraph.
 FENCED_BLOCK_PATTERN = re.compile(
-    r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S
+    r"^ {0,3}(?P<fence>(?P<ch>[`~])(?P=ch){2,})[^\n]*\n"
+    r".*?(?:^ {0,3}(?P=fence)(?P=ch)*[ \t]*$|\Z)",
+    re.M | re.S,
 )
-INLINE_CODE_PATTERN = re.compile(r"(`+)(?:(?!\1).)+?\1", re.S)
+INLINE_CODE_PATTERN = re.compile(r"(`+)(?:(?!\1)[^\n]|\n(?![ \t]*\n))+?\1")
 HTML_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.S)
 # A URL scheme has two or more characters, so a Windows drive letter is a path.
 EXTERNAL_LINK_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]+:")
@@ -61,7 +65,7 @@ def _link_destinations(text: str) -> list[str]:
     they are removed first; inline links (with or without a title or angle
     brackets) and reference definitions both count.
     """
-    for pattern in (FENCED_BLOCK_PATTERN, HTML_COMMENT_PATTERN, INLINE_CODE_PATTERN):
+    for pattern in (FENCED_BLOCK_PATTERN, INLINE_CODE_PATTERN, HTML_COMMENT_PATTERN):
         text = pattern.sub("", text)
     raw = MARKDOWN_LINK_PATTERN.findall(text) + REFERENCE_DEFINITION_PATTERN.findall(
         text
