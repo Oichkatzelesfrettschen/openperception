@@ -1,0 +1,136 @@
+"""Tests for the theme-family ports, the first-principles explorer and previews."""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+DALTONLENS = ROOT / "algorithms" / "DaltonLens-Python"
+if str(DALTONLENS) not in sys.path:
+    sys.path.insert(0, str(DALTONLENS))
+
+np = pytest.importorskip("numpy")
+pytest.importorskip("daltonlens.simulate")
+
+import terminal_palette as tp  # noqa: E402
+import terminal_palette_explorer as tx  # noqa: E402
+import terminal_palette_family as tf  # noqa: E402
+
+
+FAMILY_SPECS = (
+    "terminal-oled-daltonized-soft.json",
+    "terminal-dracula-daltonized.json",
+    "terminal-catppuccin-daltonized.json",
+    "terminal-consensus-daltonized.json",
+)
+
+
+@pytest.mark.parametrize("name", FAMILY_SPECS)
+def test_family_spec_meets_every_floor(name):
+    spec = tp.load_spec(ROOT / "tokens" / name)
+    findings = tp.check(spec)
+    failed = [f for f in findings if f.status == "FAIL"]
+    assert not failed, failed
+    assert any(f.check.startswith("achromat-style/") for f in findings)
+
+
+@pytest.mark.parametrize("name", FAMILY_SPECS)
+def test_family_spec_holds_across_models_and_severities(name):
+    import terminal_palette_sweep as sweep
+
+    spec = tp.load_spec(ROOT / "tokens" / name)
+    rows = [
+        r
+        for r in sweep.sweep(spec)
+        if r["model"] in {"machado2009", "brettel1997", "vienot1999"}
+    ]
+    assert min(r["min"] for r in rows) >= spec["thresholds"]["minCvdDistance"]
+
+
+def test_achromat_style_rejects_same_style_roles_of_equal_gray():
+    spec = tp.load_spec(ROOT / "tokens" / FAMILY_SPECS[1])
+    spec["codeRoles"]["number"] = dict(spec["codeRoles"]["function"])
+    spec["codeRoles"]["number"]["color"] = spec["codeRoles"]["function"]["color"]
+    failed = {f.check for f in tp.check(spec) if f.status == "FAIL"}
+    assert "achromat-style/function~number" in failed
+
+
+def test_anchor_merges_hue_on_the_circle():
+    # Two flavors 10 degrees either side of 0: the arithmetic mean of the
+    # angles is 180 degrees, the circular mean 0.
+    hues = np.radians([350.0, 10.0])
+    assert math.degrees(tf.circular_mean(hues, np.ones(2))) == pytest.approx(
+        0, abs=1e-9
+    )
+
+
+def test_consensus_votes_once_per_family():
+    families = [
+        json.loads((ROOT / "tokens" / "upstream" / f).read_text(encoding="utf-8"))
+        for f in ("dracula.json", "catppuccin.json")
+    ]
+    merged = tf.consensus(families)
+    assert set(merged["flavors"]) == {"Dracula", "Catppuccin"}
+    assert set(merged["roles"]) == set(tf.ROLE_NAMES)
+    keyword = tf.anchor(merged)["keyword"]
+    sources = [tf.anchor(f)[f["roles"]["keyword"]["color"]] for f in families]
+    lo, hi = sorted(math.degrees(s[2]) % 360 for s in sources)
+    assert lo <= math.degrees(keyword[2]) % 360 <= hi
+
+
+def test_identity_band_constraint_fails_outside_the_band():
+    pytest.importorskip("scipy")
+    family = json.loads((ROOT / "tokens" / "upstream" / "dracula.json").read_text())
+    thresholds = dict(tp.load_spec()["thresholds"], minAchromatDistance=0.05)
+    problem = tf.Problem(family, thresholds, band=10.0)
+    x = problem.start(None).reshape(-1, 3)
+    k = int(problem.chromatic[0])
+    _, a, b = x[k]
+    turn = math.radians(30)
+    x[k, 1:] = [
+        a * math.cos(turn) - b * math.sin(turn),
+        a * math.sin(turn) + b * math.cos(turn),
+    ]
+    assert problem.identity(problem.start(None)).min() >= -1e-9
+    assert problem.identity(x.ravel()).min() < 0
+    assert np.isfinite(problem.constraints(x.ravel())).all()
+
+
+def test_universal_chromatic_axis_is_orange_azure():
+    axes = tx.best_axes(np.array(tp.linear_to_oklab(tp.linear_rgb("#7f7f7f"))))
+    first, second, third = axes
+    assert first["lightnessShare"] > 0.99
+    assert 55 <= second["chromaticHue"] <= 70
+    assert second["worstGain"] > 0.8
+    assert third["worstGain"] < 0.5
+
+
+def test_hue_survival_peaks_on_the_orange_azure_axis():
+    rows = tx.survival(0.8, 0.1)
+    best = max(rows, key=lambda r: r["worstDichromat"])
+    assert 55 <= best["hue"] <= 70 or 235 <= best["hue"] <= 250
+    assert min(r["worstDichromat"] for r in rows) < 0.1
+
+
+def test_preview_renders_one_row_per_palette(tmp_path):
+    pytest.importorskip("PIL")
+    import terminal_palette_preview as preview
+
+    out = tmp_path / "preview.png"
+    assert (
+        preview.main(
+            ["--spec", str(ROOT / "tokens" / FAMILY_SPECS[0]), "--out", str(out)]
+        )
+        == 0
+    )
+    from PIL import Image
+
+    with Image.open(out) as img:
+        assert img.width == 5 * preview.WIDTH + 16
