@@ -9,7 +9,6 @@ from check_report import emit_check_report
 from showcase_physics_views import (
     SIBLING_ROOT_ENV,
     absent_showcase_source_repos,
-    source_repo_root,
     validate_showcase_source_inputs,
 )
 
@@ -29,9 +28,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     skipped = [
-        f"{name} checkout absent at {source_repo_root(name)}; "
+        f"{name} checkout absent at {root}; "
         f"set {SIBLING_ROOT_ENV} to the directory that holds it"
-        for name in absent_showcase_source_repos()
+        for name, root in absent_showcase_source_repos().items()
     ]
     errors = validate_showcase_source_inputs(skip_absent_repos=True)
     return emit_check_report(

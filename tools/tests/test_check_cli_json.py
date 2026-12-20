@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from check_report import emit_check_report
+
 from .test_check_paper_corpus import seed_minimal_repo
 from .test_check_source_assets import seed_asset_repo
 from .test_check_source_cache_links import write_source_cache
@@ -108,3 +110,33 @@ def test_repo_stats_cli_emits_json(tmp_path: Path) -> None:
     assert payload["ok"] is True
     assert payload["check_id"] == "repo_stats"
     assert "T056" in payload["task_refs"]
+
+
+def _emit(errors: list[str], skipped: list[str], json_output: bool) -> int:
+    return emit_check_report(
+        check_id="probe",
+        display_name="Probe check",
+        scope="probe scope",
+        errors=errors,
+        json_output=json_output,
+        skipped=skipped,
+    )
+
+
+def test_skipped_never_turns_an_error_into_a_pass(capsys) -> None:
+    assert _emit(["broken"], ["absent subject"], json_output=True) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert payload["skipped"] == ["absent subject"]
+
+
+def test_skipped_is_reported_beside_a_pass(capsys) -> None:
+    assert _emit([], ["absent subject"], json_output=False) == 0
+    out = capsys.readouterr().out
+    assert "Probe check skipped: absent subject" in out
+    assert "Probe check passed with 1 skipped: probe scope" in out
+
+
+def test_payload_lists_no_skips_by_default(capsys) -> None:
+    assert _emit([], [], json_output=True) == 0
+    assert json.loads(capsys.readouterr().out)["skipped"] == []

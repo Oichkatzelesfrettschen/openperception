@@ -22,9 +22,10 @@ ANIMATED_MANIFEST_NAME = "animated_views_manifest.json"
 # Blackhole). They resolve under one root: the environment variable below, or
 # the directory that holds this checkout.
 SIBLING_ROOT_ENV = "OPENPERCEPTION_SIBLING_ROOT"
-SIBLING_ROOT = Path(os.environ.get(SIBLING_ROOT_ENV) or REPO_ROOT.parent)
+SIBLING_ROOT = Path(os.environ.get(SIBLING_ROOT_ENV) or REPO_ROOT.parent).expanduser()
 COMPACT_COMMON = SIBLING_ROOT / "compact-common"
 BLACKHOLE = SIBLING_ROOT / "Blackhole"
+SOURCE_ROOTS = {"compact-common": COMPACT_COMMON, "Blackhole": BLACKHOLE}
 
 VIEW_SPECS = (
     {
@@ -603,6 +604,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
             {
                 "id": spec["id"],
                 "source_repo": spec["source_repo"],
+                "source_root": SOURCE_ROOTS[spec["source_repo"]],
                 "path": spec["source_path"],
                 "kind": "image",
                 "role": "source_view",
@@ -613,6 +615,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
                 {
                     "id": spec["id"],
                     "source_repo": spec["source_repo"],
+                    "source_root": SOURCE_ROOTS[spec["source_repo"]],
                     "path": spec["contact_sheet_path"],
                     "kind": "image",
                     "role": "animation_contact_sheet",
@@ -623,6 +626,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
                 {
                     "id": spec["id"],
                     "source_repo": spec["source_repo"],
+                    "source_root": SOURCE_ROOTS[spec["source_repo"]],
                     "path": spec["data_path"],
                     "kind": "json",
                     "role": "animation_data",
@@ -634,6 +638,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
                     {
                         "id": spec["id"],
                         "source_repo": spec["source_repo"],
+                        "source_root": SOURCE_ROOTS[spec["source_repo"]],
                         "path": frame_path,
                         "kind": "image",
                         "role": "animation_frame",
@@ -642,18 +647,15 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
     return inputs
 
 
-def source_repo_root(name: str) -> Path:
-    return SIBLING_ROOT / name
-
-
-def absent_showcase_source_repos() -> list[str]:
-    """Return the sibling checkouts the showcase names that are absent."""
-    names = {
-        str(entry["source_repo"])
+def absent_showcase_source_repos() -> dict[str, Path]:
+    """Return each sibling checkout the showcase names that is absent, by
+    name, with the root its inputs resolve under."""
+    roots = {
+        str(entry["source_repo"]): Path(str(entry["source_root"]))
         for entry in iter_showcase_source_inputs()
-        if "source_repo" in entry
+        if "source_repo" in entry and "source_root" in entry
     }
-    return sorted(name for name in names if not source_repo_root(name).is_dir())
+    return {name: root for name, root in sorted(roots.items()) if not root.is_dir()}
 
 
 def validate_showcase_source_inputs(*, skip_absent_repos: bool = False) -> list[str]:

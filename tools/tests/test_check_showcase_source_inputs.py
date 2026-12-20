@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 
@@ -80,6 +84,7 @@ def _two_repo_inputs(present: Path, absent: Path) -> list[dict[str, object]]:
         {
             "id": "gw_chirp",
             "source_repo": "present-repo",
+            "source_root": present,
             "path": present / "missing.png",
             "kind": "image",
             "role": "source_view",
@@ -87,6 +92,7 @@ def _two_repo_inputs(present: Path, absent: Path) -> list[dict[str, object]]:
         {
             "id": "blackhole_lensing",
             "source_repo": "absent-repo",
+            "source_root": absent,
             "path": absent / "frame.png",
             "kind": "image",
             "role": "animation_frame",
@@ -100,7 +106,6 @@ def test_absent_sibling_checkout_is_skipped_and_present_one_still_checked(
     present = tmp_path / "present-repo"
     present.mkdir()
     absent = tmp_path / "absent-repo"
-    monkeypatch.setattr("showcase_physics_views.SIBLING_ROOT", tmp_path)
     monkeypatch.setattr(
         "showcase_physics_views.iter_showcase_source_inputs",
         lambda: _two_repo_inputs(present, absent),
@@ -108,24 +113,82 @@ def test_absent_sibling_checkout_is_skipped_and_present_one_still_checked(
 
     from showcase_physics_views import absent_showcase_source_repos
 
-    assert absent_showcase_source_repos() == ["absent-repo"]
+    assert absent_showcase_source_repos() == {"absent-repo": absent}
     errors = validate_showcase_source_inputs(skip_absent_repos=True)
     assert errors == [f"gw_chirp missing source_view: {present / 'missing.png'}"]
     strict = validate_showcase_source_inputs()
     assert len(strict) == 2
 
 
-def test_check_wrapper_reports_skip_with_reason(monkeypatch, tmp_path, capsys) -> None:
+def _run_wrapper(monkeypatch, capsys, inputs, *extra: str) -> tuple[int, str]:
     import check_showcase_source_inputs
 
-    monkeypatch.setattr("showcase_physics_views.SIBLING_ROOT", tmp_path)
     monkeypatch.setattr(
-        "showcase_physics_views.iter_showcase_source_inputs",
-        lambda: _two_repo_inputs(tmp_path / "absent-a", tmp_path / "absent-repo"),
+        "showcase_physics_views.iter_showcase_source_inputs", lambda: inputs
     )
-    monkeypatch.setattr(sys, "argv", ["check_showcase_source_inputs.py"])
+    monkeypatch.setattr(sys, "argv", ["check_showcase_source_inputs.py", *extra])
+    code = check_showcase_source_inputs.main()
+    return code, capsys.readouterr().out
 
-    assert check_showcase_source_inputs.main() == 0
-    out = capsys.readouterr().out
-    assert "skipped: absent-repo checkout absent" in out
-    assert "OPENPERCEPTION_SIBLING_ROOT" in out
+
+def test_check_wrapper_skips_absent_and_fails_present_missing(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    present = tmp_path / "present-repo"
+    present.mkdir()
+    absent = tmp_path / "absent-repo"
+
+    code, out = _run_wrapper(
+        monkeypatch, capsys, _two_repo_inputs(present, absent), "--json"
+    )
+
+    payload = json.loads(out)
+    assert code == 1
+    assert payload["ok"] is False
+    assert payload["errors"] == [
+        f"gw_chirp missing source_view: {present / 'missing.png'}"
+    ]
+    assert payload["skipped"] == [
+        f"absent-repo checkout absent at {absent}; "
+        "set OPENPERCEPTION_SIBLING_ROOT to the directory that holds it"
+    ]
+
+
+def test_check_wrapper_passes_with_skips_when_every_checkout_is_absent(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    inputs = _two_repo_inputs(tmp_path / "absent-a", tmp_path / "absent-repo")
+
+    code, out = _run_wrapper(monkeypatch, capsys, inputs)
+
+    assert code == 0
+    assert out.count("Showcase source input check skipped: ") == 2
+    assert "passed with 2 skipped" in out
+
+
+@pytest.mark.parametrize("use_env", [True, False])
+def test_sibling_root_comes_from_env_or_checkout_parent(
+    tmp_path, use_env: bool
+) -> None:
+    tools_dir = Path(__file__).resolve().parents[1]
+    env = {k: v for k, v in os.environ.items() if k != "OPENPERCEPTION_SIBLING_ROOT"}
+    if use_env:
+        env["OPENPERCEPTION_SIBLING_ROOT"] = str(tmp_path)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import showcase_physics_views as s; "
+            "print(s.COMPACT_COMMON); print(s.BLACKHOLE)",
+        ],
+        cwd=tools_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    root = tmp_path if use_env else tools_dir.parents[1]
+    assert result.stdout.splitlines() == [
+        str(root / "compact-common"),
+        str(root / "Blackhole"),
+    ]

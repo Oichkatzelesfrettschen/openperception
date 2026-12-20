@@ -43,7 +43,10 @@ def emit_check_report(
     for reason in skipped or []:
         print(f"{display_name} skipped: {reason}")
     if ok:
-        print(f"{display_name} passed: {scope}")
+        if skipped:
+            print(f"{display_name} passed with {len(skipped)} skipped: {scope}")
+        else:
+            print(f"{display_name} passed: {scope}")
         return 0
 
     print(f"{display_name} failed:")
