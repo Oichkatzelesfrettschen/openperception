@@ -24,7 +24,7 @@ PYTEST_RUN = env PYTEST_DISABLE_PLUGIN_AUTOLOAD=$(PYTEST_DISABLE_PLUGIN_AUTOLOAD
 # =============================================================================
 # Phony Targets
 # =============================================================================
-.PHONY: all help serve oklch mono-tokens contrast-check separation-check seizure-check temporal-depth-check cognitive-check typography-check rendered-spatial-check rendered-cognitive-check check-rendered playwright-install profile-report scale-report validate validate-strict gap-report claims-report claims-check repo-stats repo-stats-check artifact-layout-check integrity-check task-governance-check source-cache-links-check paper-corpus-check source-assets-check showcase-inputs-check octane-probe showcase-render overclaims-check provenance-check smoke-test check venv \
+.PHONY: all help serve oklch mono-tokens contrast-check separation-check terminal-palette-check terminal-palette-emit seizure-check temporal-depth-check cognitive-check typography-check rendered-spatial-check rendered-cognitive-check check-rendered playwright-install profile-report scale-report validate validate-strict gap-report claims-report claims-check repo-stats repo-stats-check artifact-layout-check integrity-check task-governance-check source-cache-links-check paper-corpus-check source-assets-check showcase-inputs-check octane-probe showcase-render overclaims-check provenance-check smoke-test check venv \
         test test-python test-tools test-c test-all coverage \
         lint lint-python lint-c format \
         build build-c install-python install-dev \
@@ -120,6 +120,15 @@ contrast-check:
 
 separation-check:
 	$(PYTHON) tools/separation_check.py
+
+terminal-palette-check: ## Check terminal palette CVD separation and contrast
+	$(PYTHON) tools/terminal_palette.py check
+
+terminal-palette-emit: ## Regenerate the tracked terminal palette outputs in tokens/terminal/
+	$(PYTHON) tools/terminal_palette.py emit --target claude-theme --out tokens/terminal/claude-theme.json
+	$(PYTHON) tools/terminal_palette.py emit --target kgx-livery --out tokens/terminal/kgx-livery.gvariant
+	$(PYTHON) tools/terminal_palette.py emit --target tmtheme --out tokens/terminal/openperception-oled-daltonized.tmTheme
+	$(PYTHON) tools/terminal_palette.py emit --target mod-palette --out tokens/terminal/mod-palette.json
 
 seizure-check:
 	@if [ -z "$(SEIZURE_MANIFEST)" ]; then \
