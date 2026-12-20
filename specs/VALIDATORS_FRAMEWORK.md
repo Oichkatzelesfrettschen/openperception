@@ -257,6 +257,17 @@ cvd_gate:
     RECOMMENDATION: Increase lightness contrast or add non-color redundancy.
 ```
 
+`tools/validators/cvd.py` implements the three discriminability checks for
+each CVD token variant under the deficiency it serves: the `protan` variant
+under Brettel 1997 protan, `deutan` under deutan and `tritan` under tritan,
+through the vendored DaltonLens-Python at full severity, with CIEDE2000 between
+the simulated colors (`{variant}/{pair}/brettel-{deficiency}`). The
+`default` and `mono` variants get no simulated checks; GATE-007 covers
+`mono`. Beside them the gate keeps its unsimulated Oklab checks per pair
+(`{variant}/{pair}`, FAIL below 0.15 and WARN below 0.20; focus-vs-disabled
+FAIL below 0.10 and WARN below 0.14) and the non-color
+redundancy checks.
+
 ### SPATIAL_GATE (WARNING)
 
 **Severity:** WARNING

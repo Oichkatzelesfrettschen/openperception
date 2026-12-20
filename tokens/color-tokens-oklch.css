@@ -28,17 +28,17 @@
   --oklch-brand-link: 0.39843 0.17734 277.37;
 }
 [data-cvd="protan"] {
-  --oklch-indigo-700: 0.38105 0.18342 274.77;
+  --oklch-indigo-700: 0.35097 0.18325 274.72;
   --oklch-indigo-600: 0.44655 0.21652 275.49;
   --oklch-indigo-500: 0.56594 0.21193 275.76;
   --oklch-magenta-700: 0.51649 0.19396 349.09;
   --oklch-magenta-600: 0.59148 0.21926 352.47;
   --oklch-magenta-400: 0.70889 0.16996 349.42;
   --oklch-brand-primary: 0.44655 0.21652 275.49;
-  --oklch-brand-primaryStrong: 0.38105 0.18342 274.77;
+  --oklch-brand-primaryStrong: 0.35097 0.18325 274.72;
   --oklch-brand-accent: 0.59148 0.21926 352.47;
   --oklch-brand-accentStrong: 0.51649 0.19396 349.09;
-  --oklch-brand-link: 0.38105 0.18342 274.77;
+  --oklch-brand-link: 0.35097 0.18325 274.72;
 }
 [data-cvd="deutan"] {
   --oklch-indigo-700: 0.38105 0.18342 274.77;
@@ -67,15 +67,31 @@
   --oklch-brand-link: 0.4598 0.20339 288.82;
 }
 [data-cvd="mono"] {
-  --oklch-indigo-700: 0.2795 0.03685 260.03;
-  --oklch-indigo-600: 0.3717 0.03916 257.29;
-  --oklch-indigo-500: 0.44553 0.03745 257.28;
-  --oklch-magenta-700: 0.55439 0.04072 257.42;
+  --oklch-indigo-700: 0.37293 0.03062 259.73;
+  --oklch-indigo-600: 0.55102 0.02336 264.36;
+  --oklch-indigo-500: 0.55102 0.02336 264.36;
+  --oklch-indigo-300: 0.87168 0.00934 258.34;
+  --oklch-indigo-100: 0.92758 0.00581 264.53;
+  --oklch-magenta-700: 0.55102 0.02336 264.36;
   --oklch-magenta-600: 0.55102 0.02336 264.36;
   --oklch-magenta-400: 0.71366 0.01918 261.32;
-  --oklch-brand-primary: 0.3717 0.03916 257.29;
-  --oklch-brand-primaryStrong: 0.2795 0.03685 260.03;
+  --oklch-magenta-200: 0.92758 0.00581 264.53;
+  --oklch-gray-900: 0.21008 0.03176 264.66;
+  --oklch-gray-800: 0.27808 0.0296 256.85;
+  --oklch-gray-700: 0.37293 0.03062 259.73;
+  --oklch-gray-500: 0.55102 0.02336 264.36;
+  --oklch-gray-400: 0.71366 0.01918 261.32;
+  --oklch-gray-300: 0.87168 0.00934 258.34;
+  --oklch-gray-200: 0.92758 0.00581 264.53;
+  --oklch-gray-100: 0.96696 0.00287 264.54;
+  --oklch-gray-0: 1.0 0.0 89.88;
+  --oklch-brand-primary: 0.55102 0.02336 264.36;
+  --oklch-brand-primaryStrong: 0.21008 0.03176 264.66;
   --oklch-brand-accent: 0.55102 0.02336 264.36;
-  --oklch-brand-accentStrong: 0.55439 0.04072 257.42;
-  --oklch-brand-link: 0.2795 0.03685 260.03;
+  --oklch-brand-accentStrong: 0.55102 0.02336 264.36;
+  --oklch-brand-text: 0.21008 0.03176 264.66;
+  --oklch-brand-surface: 1.0 0.0 89.88;
+  --oklch-brand-border: 0.87168 0.00934 258.34;
+  --oklch-brand-focusRing: 0.87168 0.00934 258.34;
+  --oklch-brand-link: 0.21008 0.03176 264.66;
 }

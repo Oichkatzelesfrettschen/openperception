@@ -94,7 +94,7 @@
           }
         },
         "ally": {
-          "color": "#2E2AA1",
+          "color": "#281F97",
           "source": "brand.primaryStrong",
           "redundancy": {
             "marker": "circle",
@@ -122,7 +122,7 @@
           }
         },
         "interactable": {
-          "color": "#2E2AA1",
+          "color": "#281F97",
           "source": "brand.link",
           "redundancy": {
             "icon": null,

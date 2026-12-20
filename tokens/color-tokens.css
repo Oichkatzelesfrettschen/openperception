@@ -38,7 +38,7 @@
 
 /* Protan (red-weak) */
 [data-cvd="protan"] {
-  --indigo-700: #2E2AA1; /* darker, blue-violet */
+  --indigo-700: #281F97; /* darker, blue-violet; darker still for Brettel protan separation */
   --indigo-600: #3D35C8;
   --indigo-500: #5A5FEF;
 

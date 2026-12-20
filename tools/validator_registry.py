@@ -120,7 +120,10 @@ def get_gate_specs() -> list[GateSpec]:
             gate_name="CVD",
             severity="WARNING",
             status="implemented",
-            description="Color separation validation for CVD-sensitive token roles.",
+            description=(
+                "Color separation validation for CVD-sensitive token roles, "
+                "unsimulated and under Brettel 1997 simulation."
+            ),
             module_path="tools/validators/cvd.py",
             factory=_cvd_factory,
         ),
@@ -198,9 +201,10 @@ def get_runtime_areas() -> list[RuntimeArea]:
             ),
             lacuna=(
                 "Contrast, brand-pair separation, expanded first-class semantic-role pairs, and "
-                "first-pass semantic/viz redundancy checks are now enforced, but the full declared "
-                "semantic universe and richer CVD simulation thresholds are not yet wired into "
-                "runtime validation."
+                "first-pass semantic/viz redundancy checks are now enforced, and each CVD variant's "
+                "semantic pairs are held to CIEDE2000 between Brettel 1997 simulations, but the "
+                "full declared semantic universe, the default variant and the categorical series "
+                "are not yet simulated in runtime validation."
             ),
             next_step="Expand first-class semantic token validation to the remaining declared roles and richer CVD thresholds.",
         ),

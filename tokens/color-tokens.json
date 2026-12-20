@@ -84,7 +84,7 @@
   },
   "protan": {
     "indigo": {
-      "700": "#2E2AA1",
+      "700": "#281F97",
       "600": "#3D35C8",
       "500": "#5A5FEF"
     },
@@ -95,14 +95,14 @@
     },
     "brand": {
       "primary": "#3D35C8",
-      "primaryStrong": "#2E2AA1",
+      "primaryStrong": "#281F97",
       "accent": "#D62A8A",
       "accentStrong": "#B12179",
-      "link": "#2E2AA1"
+      "link": "#281F97"
     },
     "viz": {
       "categorical": [
-        "#2E2AA1",
+        "#281F97",
         "#D62A8A",
         "#5A5FEF",
         "#374151",
