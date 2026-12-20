@@ -65,9 +65,12 @@ with 2.5 times chroma and at 45° with 2.0 times; consensus at 30° with 4.0
 times and at 45° with 2.0 and 2.5 times; Dracula at 20°); the nearest miss,
 Catppuccin at 30° with 2.5 times, ends with its worst constraint at -0.004.
 A proof of infeasibility would need a global method, such as an
-interval or semidefinite relaxation of the floors. At that nearest miss, the
-binding constraint is the identity block, 0.0004 outside in unscaled Oklab
-units; rounded to hex, its role colors pass 175 of 176 checks, the one
+interval or semidefinite relaxation of the floors. At that nearest miss, six
+constraints tie at the worst scaled value, -0.00428, which marks the elastic
+optimum rather than one binding block; the largest identity violation is 0.0004
+in unscaled Oklab units. Its role colors differ from the committed 45° colors by
+at most 16/255, on string and constant only; rounded to hex, they pass 175 of
+176 checks, the one
 failure being comment contrast on the added-word diff background (2.9997
 against 3), which a diff search for that palette would redo. Catppuccin at
 30° is therefore feasible to within numerical tolerance, and the build's
