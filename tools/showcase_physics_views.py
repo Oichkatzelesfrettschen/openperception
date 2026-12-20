@@ -32,7 +32,8 @@ VIEW_SPECS = (
         "case_title": "GW Chirp",
         "mode_label": "Color-safe",
         "source_repo": "compact-common",
-        "source_path": COMPACT_COMMON / ".cache/blender/renders/gw_strain_ribbon/gw_strain_ribbon.png",
+        "source_path": COMPACT_COMMON
+        / ".cache/blender/renders/gw_strain_ribbon/gw_strain_ribbon.png",
         "data_path": COMPACT_COMMON / "blender/data/gw170817_processed.json",
         "source_box": (80, 270, 520, 760),
         "main_box": (620, 180, 1730, 800),
