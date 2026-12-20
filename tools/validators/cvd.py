@@ -275,8 +275,10 @@ def semantic_redundancy_available_pair(
 class CVDGate(ValidatorGate):
     """GATE-003: CVD - color vision deficiency separation check.
 
-    Validates that primary and accent colors have sufficient Oklab distance
-    to remain distinguishable under color vision deficiency conditions.
+    Holds each variant's semantic pairs (primary and accent, danger and
+    ally, focus and disabled) to an unsimulated Oklab distance, and each CVD
+    variant's pairs to CIEDE2000 between Brettel 1997 simulations under its
+    own deficiency, beside non-color redundancy checks.
 
     Usage
     -----
