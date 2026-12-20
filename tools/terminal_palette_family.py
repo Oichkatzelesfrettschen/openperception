@@ -8,8 +8,9 @@ WHY: A theme family such as Dracula or Catppuccin carries its identity in the
      where they sit and moves each one only as far as the floors require.
 WHAT: `anchor` merges the dark flavors of a family file in tokens/upstream/
      into one OKLCH target per named color: mean lightness, mean chroma and
-     the chroma-weighted circular mean hue. `build` finds the palette nearest
-     that target, by an Oklab distance whose hue term carries four times the
+     the chroma-weighted circular mean hue. `build` finds, at the strictest
+     identity level where a start converges, the palette nearest that target
+     by a weighted squared Oklab distance whose hue term carries four times the
      weight, that meets every floor of tools/terminal_palette.py under the
      Machado 2009, Viénot 1999 and Brettel 1997 models; diff backgrounds take
      the least chroma that keeps added and removed apart under every model.
@@ -112,11 +113,6 @@ def anchor(family: dict) -> dict[str, tuple[float, float, float]]:
         hue = circular_mean(lch[:, 2], lch[:, 1] + 1e-9)
         out[name] = (float(lch[:, 0].mean()), chroma, hue)
     return out
-
-
-def in_gamut(lch: np.ndarray) -> np.ndarray:
-    lin = tps.lch_to_linear(np.atleast_2d(lch))
-    return ((lin >= -1e-9) & (lin <= 1 + 1e-9)).all(axis=1)
 
 
 def clamp_chroma(lch: np.ndarray) -> np.ndarray:
@@ -237,6 +233,11 @@ class Problem:
         )
 
     def distance(self, x: np.ndarray) -> float:
+        """Weighted sum of squared lightness, chroma and hue differences.
+
+        The specs record this objective as "distance"; it is squared, so its
+        square root is the weighted Oklab distance.
+        """
         lch = self.lch(x)
         d_l = lch[:, 0] - self.target[:, 0]
         d_c = lch[:, 1] - self.target[:, 1]

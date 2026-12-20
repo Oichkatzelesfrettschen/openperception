@@ -39,6 +39,10 @@ def test_family_spec_meets_every_floor(name):
     failed = [f for f in findings if f.status == "FAIL"]
     assert not failed, failed
     assert any(f.check.startswith("achromat-style/") for f in findings)
+    # A family file may add floors but never weaken the adopted ones.
+    canonical = tp.load_spec()["thresholds"]
+    assert {k: spec["thresholds"][k] for k in canonical} == canonical
+    assert spec["thresholds"]["minAchromatDistance"] == 0.05
 
 
 @pytest.mark.parametrize("name", FAMILY_SPECS)
@@ -100,8 +104,11 @@ def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
                 out.append((role, "hue", turn))
             if chroma > max(scale * c0, c0 + add) + 0.003:
                 out.append((role, "ceiling", chroma))
-            if chroma < tf.IDENTITY_CHROMA * c0 - 0.003:
-                out.append((role, "floor", chroma))
+            held = chroma
+            if spec["anchor"].get("chromaFloor", "radial") == "radial":
+                held = chroma * math.cos(math.radians(turn))
+            if held < tf.IDENTITY_CHROMA * c0 - 0.003:
+                out.append((role, "floor", held))
         elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003:
             out.append((role, "neutral", chroma))
     return out
@@ -134,6 +141,7 @@ def test_independent_recomputation_agrees(name):
     ):
         mine = tp.min_pair(roles, key)
         assert other[deficiency]["oklab"][0] == pytest.approx(mine[0], abs=2e-4)
+        assert other[deficiency]["oklab"][1] == mine[1]
 
 
 def test_achromat_style_rejects_same_style_roles_of_equal_gray():
@@ -151,6 +159,33 @@ def test_anchor_merges_hue_on_the_circle():
     assert math.degrees(tf.circular_mean(hues, np.ones(2))) == pytest.approx(
         0, abs=1e-9
     )
+
+
+def test_anchor_merges_dark_flavors_on_the_circle():
+    def flavor(dark: bool, hue: float) -> dict:
+        lch = np.array([[0.75, 0.12, math.radians(hue)]])
+        color = tps_to_hex(lch)
+        return {"dark": dark, "colors": {"x": color}}
+
+    family = {
+        "flavors": {
+            "a": flavor(True, 350.0),
+            "b": flavor(True, 10.0),
+            "light": flavor(False, 180.0),
+        },
+        "roles": {"keyword": {"color": "x"}},
+        "ansi": {"1": "x"},
+        "diff": {"added": "x"},
+    }
+    _, chroma, hue = tf.anchor(family)["x"]
+    assert abs((math.degrees(hue) + 180) % 360 - 180) < 1.0
+    assert chroma == pytest.approx(0.12, abs=0.005)
+
+
+def tps_to_hex(lch: np.ndarray) -> str:
+    import terminal_palette_search as tps
+
+    return tps.to_hex(tps.lch_to_linear(lch))[0]
 
 
 def test_consensus_votes_once_per_family():

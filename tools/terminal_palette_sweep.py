@@ -60,7 +60,10 @@ def models() -> list[tuple[str, str, float, simulate.Simulator, simulate.Deficie
         name = deficiency.name.lower()
         out += [("machado2009", name, s, machado, deficiency) for s in SEVERITIES]
         out += [("brettel1997", name, s, brettel, deficiency) for s in SEVERITIES]
-        out.append(("vienot1999", name, 1.0, vienot, deficiency))
+        # Viénot 1999 models protan and deutan dichromacy; DaltonLens names
+        # Brettel 1997 as its tritan model.
+        if deficiency != d.TRITAN:
+            out.append(("vienot1999", name, 1.0, vienot, deficiency))
     out.append(("achromat", "achromat", 1.0, simulate.Simulator_Achromat(), d.ACHROMAT))
     out.append(("bcm", "bcm", 1.0, simulate.Simulator_BCM(), d.BCM))
     return out

@@ -176,7 +176,7 @@ def views(img: Image.Image) -> list[Image.Image]:
     return out
 
 
-def family_spec(path: Path, base: dict) -> dict:
+def family_spec(path: Path) -> dict:
     family = json.loads(path.read_text(encoding="utf-8"))
     targets = tf.anchor(family)
     color = {
@@ -216,8 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     font = fonts()
-    base = tp.load_spec()
-    specs = [family_spec(p, base) for p in args.family]
+    specs = [family_spec(p) for p in args.family]
     specs += [tp.load_spec(p) for p in args.spec]
     rows = []
     for spec in specs:
