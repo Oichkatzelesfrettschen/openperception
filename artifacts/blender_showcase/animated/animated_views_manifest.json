@@ -1,12 +1,12 @@
 {
   "concept": "animated accessible views derived from real sibling-repo physics artifacts",
   "deferred_views": [],
-  "generated_dir": "/home/eirikr/Github/openperception/artifacts/blender_showcase/animated",
+  "generated_dir": "artifacts/blender_showcase/animated",
   "schema_version": 1,
   "views": [
     {
-      "animation_basis": "/home/eirikr/Github/compact-common/blender/data/gw170817_processed.json",
-      "animation_path": "/home/eirikr/Github/openperception/artifacts/blender_showcase/animated/gw_chirp_accessible.gif",
+      "animation_basis": "$OPENPERCEPTION_SIBLING_ROOT/compact-common/blender/data/gw170817_processed.json",
+      "animation_path": "artifacts/blender_showcase/animated/gw_chirp_accessible.gif",
       "case_title": "GW Chirp",
       "frame_count": 14,
       "id": "gw_chirp",
@@ -14,8 +14,8 @@
       "source_repo": "compact-common"
     },
     {
-      "animation_basis": "/home/eirikr/Github/compact-common/dist/releases/neutrino-processes-explainer-contact-sheet-latest.png",
-      "animation_path": "/home/eirikr/Github/openperception/artifacts/blender_showcase/animated/neutrino_cooling_guided.gif",
+      "animation_basis": "$OPENPERCEPTION_SIBLING_ROOT/compact-common/dist/releases/neutrino-processes-explainer-contact-sheet-latest.png",
+      "animation_path": "artifacts/blender_showcase/animated/neutrino_cooling_guided.gif",
       "case_title": "Neutrino Cooling",
       "frame_count": 6,
       "id": "neutrino_cooling",
@@ -24,16 +24,16 @@
     },
     {
       "animation_basis": [
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000000.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000001.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000002.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000003.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000004.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000005.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000006.png",
-        "/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000007.png"
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000000.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000001.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000002.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000003.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000004.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000005.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000006.png",
+        "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/frame_000007.png"
       ],
-      "animation_path": "/home/eirikr/Github/openperception/artifacts/blender_showcase/animated/blackhole_lensing_depth_safe.gif",
+      "animation_path": "artifacts/blender_showcase/animated/blackhole_lensing_depth_safe.gif",
       "case_title": "Black Hole Lensing",
       "frame_count": 8,
       "id": "blackhole_lensing",
