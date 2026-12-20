@@ -54,6 +54,60 @@ def test_family_spec_holds_across_models_and_severities(name):
     assert min(r["min"] for r in rows) >= spec["thresholds"]["minCvdDistance"]
 
 
+def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
+    """Roles outside the spec's recorded hue band and chroma limits."""
+    import terminal_palette_search as tps
+
+    band = spec["anchor"]["hueBand"]
+    scale, add = spec["anchor"]["chromaCeiling"]
+    out = []
+    for role, record in spec["anchor"]["roles"].items():
+        lin = np.array([tp.linear_rgb(spec["codeRoles"][role]["color"])])
+        _, chroma, hue = tps.linear_to_lch(lin)[0]
+        _, c0, h0 = record["anchorLch"]
+        # Hex rounding moves chroma and hue by under 0.003 and 1 degree.
+        if c0 >= tf.CHROMATIC:
+            turn = abs((math.degrees(hue) - h0 + 180) % 360 - 180)
+            if turn > band + 1:
+                out.append((role, "hue", turn))
+            if chroma > max(scale * c0, c0 + add) + 0.003:
+                out.append((role, "ceiling", chroma))
+            if chroma < tf.IDENTITY_CHROMA * c0 - 0.003:
+                out.append((role, "floor", chroma))
+        elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003:
+            out.append((role, "neutral", chroma))
+    return out
+
+
+@pytest.mark.parametrize("name", FAMILY_SPECS)
+def test_family_spec_stays_inside_its_recorded_identity_level(name):
+    spec = tp.load_spec(ROOT / "tokens" / name)
+    assert identity_violations(spec) == []
+
+
+def test_identity_level_check_rejects_a_tighter_ceiling_than_built():
+    # The consensus type role needs the loosest ceiling; recorded against the
+    # next-tighter level, its chroma lies outside.
+    spec = tp.load_spec(ROOT / "tokens" / FAMILY_SPECS[3])
+    spec["anchor"]["chromaCeiling"] = [2.0, 0.06]
+    assert ("type", "ceiling") in {(r, k) for r, k, _ in identity_violations(spec)}
+
+
+@pytest.mark.parametrize("name", FAMILY_SPECS)
+def test_independent_recomputation_agrees(name):
+    pytest.importorskip("colour")
+    import terminal_palette_crosscheck as xc
+
+    spec = tp.load_spec(ROOT / "tokens" / name)
+    other = xc.crosscheck(spec)
+    roles = {r: v["color"] for r, v in spec["codeRoles"].items()}
+    for deficiency, key in zip(
+        xc.DEFICIENCIES, ("protan", "deutan", "tritan"), strict=True
+    ):
+        mine = tp.min_pair(roles, key)
+        assert other[deficiency]["oklab"][0] == pytest.approx(mine[0], abs=2e-4)
+
+
 def test_achromat_style_rejects_same_style_roles_of_equal_gray():
     spec = tp.load_spec(ROOT / "tokens" / FAMILY_SPECS[1])
     spec["codeRoles"]["number"] = dict(spec["codeRoles"]["function"])

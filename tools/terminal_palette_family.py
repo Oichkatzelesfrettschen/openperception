@@ -289,7 +289,7 @@ class Problem:
         blocks.append(10 * (radial - IDENTITY_CHROMA * self.target[self.chromatic, 1]))
         blocks.append(10 * (radial * slope - tangent))
         blocks.append(10 * (radial * slope + tangent))
-        blocks.append(10 * (self.ceiling - radial))
+        blocks.append(10 * (self.ceiling - np.hypot(ab[:, 0], ab[:, 1])))
         # Near-neutral anchors (plain text, gray comments) stay near neutral.
         neutral = lab[self.neutral, 1:]
         cap = np.maximum(PLAIN_CHROMA, self.target[self.neutral, 1])
@@ -494,6 +494,11 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
         anchors[r] = {
             "source": name,
             "anchor": target,
+            "anchorLch": [
+                round(float(problem.targets[name][0]), 5),
+                round(float(problem.targets[name][1]), 5),
+                round(math.degrees(float(problem.targets[name][2])) % 360, 3),
+            ],
             "deltaEOk": round(
                 float(
                     np.linalg.norm(
