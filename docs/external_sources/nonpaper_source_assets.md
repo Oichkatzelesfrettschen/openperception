@@ -17,10 +17,10 @@ materials used by a dataset or interactive tool.
 
 ## Related Docs
 
-- [Dataset source assets README](/home/eirikr/Github/openperception/datasets/source_assets/README.md)
-- [Ishihara source asset README](/home/eirikr/Github/openperception/datasets/source_assets/ishihara/README.md)
-- [Ishihara verification trace](/home/eirikr/Github/openperception/datasets/source_assets/ishihara/verification_trace.md)
-- [Research PDF migration inventory](/home/eirikr/Github/openperception/docs/external_sources/research_pdf_migration_inventory.md)
+- [Dataset source assets README](../../datasets/source_assets/README.md)
+- [Ishihara source asset README](../../datasets/source_assets/ishihara/README.md)
+- [Ishihara verification trace](../../datasets/source_assets/ishihara/verification_trace.md)
+- [Research PDF migration inventory](research_pdf_migration_inventory.md)
 
 ## Verification
 

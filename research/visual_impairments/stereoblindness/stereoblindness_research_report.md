@@ -6,9 +6,9 @@ This report synthesizes recent academic research (2020-2025) on stereoblindness,
 
 Repository note:
 
-- Cached source inventory: [docs/external_sources/stereoblindness_depth_sources.md](/home/eirikr/Github/openperception/docs/external_sources/stereoblindness_depth_sources.md)
-- Paper-by-paper extraction: [primary_source_notes.md](/home/eirikr/Github/openperception/research/visual_impairments/stereoblindness/primary_source_notes.md)
-- Distilled design guidance: [harmonized-depth-accommodation-guide.md](/home/eirikr/Github/openperception/docs/harmonized-depth-accommodation-guide.md)
+- Cached source inventory: [docs/external_sources/stereoblindness_depth_sources.md](../../../docs/external_sources/stereoblindness_depth_sources.md)
+- Paper-by-paper extraction: [primary_source_notes.md](primary_source_notes.md)
+- Distilled design guidance: [harmonized-depth-accommodation-guide.md](../../../docs/harmonized-depth-accommodation-guide.md)
 
 ---
 

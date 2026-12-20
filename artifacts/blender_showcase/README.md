@@ -64,7 +64,7 @@ The animated lane is expected to stay just as concrete:
 
 For the current black-hole still, the honest source basis is the sibling
 `Blackhole` desktop/OpenGL compare capture at
-`/home/eirikr/Github/Blackhole/logs/compare/compare_8_compute.png`. That
+`$OPENPERCEPTION_SIBLING_ROOT/Blackhole/logs/compare/compare_8_compute.png`. That
 source is currently a better visual basis for the depth-safe lane than the
 repaired Blender/CUDA bridge stills.
 

@@ -47,9 +47,9 @@ Canonical local sources:
 
 Related repo docs:
 
-- [CVD simulator guide](/home/eirikr/Github/openperception/docs/simulator-guide.md)
-- [Algorithm source cache](/home/eirikr/Github/openperception/docs/external_sources/algorithm_source_cache.md)
-- [Algorithm comparison guide](/home/eirikr/Github/openperception/research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
+- [CVD simulator guide](simulator-guide.md)
+- [Algorithm source cache](external_sources/algorithm_source_cache.md)
+- [Algorithm comparison guide](../research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
 
 ## Mode 2: Static Recoloring And Daltonization
 
@@ -75,9 +75,9 @@ Compendium sources (not locally cached as PDFs):
 
 Related repo docs:
 
-- [Daltonization guide](/home/eirikr/Github/openperception/docs/daltonization-guide.md)
-- [Colorblind-friendly design guide](/home/eirikr/Github/openperception/docs/colorblind-friendly-design-guide.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Daltonization guide](daltonization-guide.md)
+- [Colorblind-friendly design guide](colorblind-friendly-design-guide.md)
+- [CVD research report](../research/colorblindness/CVD_RESEARCH_REPORT.md)
 
 ## Mode 3: Interactive Recognition Aids
 
@@ -101,9 +101,9 @@ Canonical local source:
 
 Related repo docs:
 
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Color vision primary source notes](/home/eirikr/Github/openperception/research/colorblindness/primary_source_notes.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Color vision source cache](external_sources/color_vision_source_cache.md)
+- [Color vision primary source notes](../research/colorblindness/primary_source_notes.md)
+- [CVD research report](../research/colorblindness/CVD_RESEARCH_REPORT.md)
 
 ## Mode 4: Restorative And Speculative Reconstruction
 
@@ -128,9 +128,9 @@ Canonical local source:
 
 Related repo docs:
 
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Color vision primary source notes](/home/eirikr/Github/openperception/research/colorblindness/primary_source_notes.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Color vision source cache](external_sources/color_vision_source_cache.md)
+- [Color vision primary source notes](../research/colorblindness/primary_source_notes.md)
+- [CVD research report](../research/colorblindness/CVD_RESEARCH_REPORT.md)
 
 ## Choosing The Right Mode
 
@@ -170,8 +170,8 @@ That means repo claims should stay narrow:
 
 Use these local entry points when extending the lane:
 
-- [Algorithm source cache](/home/eirikr/Github/openperception/docs/external_sources/algorithm_source_cache.md)
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Algorithm comparison guide](/home/eirikr/Github/openperception/research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
-- [Color vision primary source notes](/home/eirikr/Github/openperception/research/colorblindness/primary_source_notes.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Algorithm source cache](external_sources/algorithm_source_cache.md)
+- [Color vision source cache](external_sources/color_vision_source_cache.md)
+- [Algorithm comparison guide](../research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
+- [Color vision primary source notes](../research/colorblindness/primary_source_notes.md)
+- [CVD research report](../research/colorblindness/CVD_RESEARCH_REPORT.md)

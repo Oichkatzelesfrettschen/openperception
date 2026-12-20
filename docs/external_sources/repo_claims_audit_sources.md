@@ -5,8 +5,8 @@ This source index supports the March 26, 2026 repo-audit tranche recorded in
 
 Machine-readable bibliography support now lives in:
 
-- [repo_claims_audit_sources.bib](/home/eirikr/Github/openperception/docs/external_sources/repo_claims_audit_sources.bib)
-- [paper_corpus_tracking.bib](/home/eirikr/Github/openperception/papers/downloads/paper_corpus_tracking.bib)
+- [repo_claims_audit_sources.bib](repo_claims_audit_sources.bib)
+- [paper_corpus_tracking.bib](../../papers/downloads/paper_corpus_tracking.bib)
 
 ## Primary Sources
 

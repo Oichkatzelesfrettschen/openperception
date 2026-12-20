@@ -14,20 +14,20 @@ What they are:
 
 - `gw_chirp_accessible.gif`
   - basis: real `compact-common` strain data in
-    `/home/eirikr/Github/compact-common/blender/data/gw170817_processed.json`
+    `$OPENPERCEPTION_SIBLING_ROOT/compact-common/blender/data/gw170817_processed.json`
     plus the sibling-repo chirp render
   - transformation: weak detector-strain context becomes a more legible chirp
     view using stronger contrast, markers, and arrival emphasis
 
 - `neutrino_cooling_guided.gif`
   - basis: real captured frames from the sibling-repo contact sheet at
-    `/home/eirikr/Github/compact-common/dist/releases/neutrino-processes-explainer-contact-sheet-latest.png`
+    `$OPENPERCEPTION_SIBLING_ROOT/compact-common/dist/releases/neutrino-processes-explainer-contact-sheet-latest.png`
   - transformation: the explainer view becomes more guided through explicit
     arrows, marked process points, and a clearer progress cue
 
 - `blackhole_lensing_depth_safe.gif`
   - basis: real sibling `Blackhole` desktop record frames in
-    `/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/`
+    `$OPENPERCEPTION_SIBLING_ROOT/Blackhole/.cache/showcase_motion_compare_orbit_near/`
     generated with the `compare-orbit-near` profile
   - transformation: the orbit view becomes more depth-safe through stronger
     contour arcs, anchor boxes, and clearer static relief cues

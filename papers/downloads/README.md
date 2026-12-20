@@ -52,5 +52,5 @@ Tracking files:
 
 Related audit:
 
-- [Paper corpus audit](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_audit.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Paper corpus audit](../../docs/external_sources/paper_corpus_audit.md)
+- [Paper corpus registry](../../docs/external_sources/paper_corpus_registry.md)

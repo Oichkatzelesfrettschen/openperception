@@ -124,12 +124,12 @@ A depth-critical feature is ready when all of the following are true:
 
 ## Repository Mapping
 
-- [UVAS depth axis](/home/eirikr/Github/openperception/specs/UNIFIED_VISUAL_ACCESSIBILITY_SPEC.md)
-- [Evidence matrix depth claims](/home/eirikr/Github/openperception/specs/EVIDENCE_MATRIX.md)
-- [Validator framework depth gate](/home/eirikr/Github/openperception/specs/VALIDATORS_FRAMEWORK.md)
-- [Primary source notes](/home/eirikr/Github/openperception/research/visual_impairments/stereoblindness/primary_source_notes.md)
-- [Source cache index](/home/eirikr/Github/openperception/docs/external_sources/stereoblindness_depth_sources.md)
-- [Deep research report](/home/eirikr/Github/openperception/research/visual_impairments/stereoblindness/stereoblindness_research_report.md)
+- [UVAS depth axis](../specs/UNIFIED_VISUAL_ACCESSIBILITY_SPEC.md)
+- [Evidence matrix depth claims](../specs/EVIDENCE_MATRIX.md)
+- [Validator framework depth gate](../specs/VALIDATORS_FRAMEWORK.md)
+- [Primary source notes](../research/visual_impairments/stereoblindness/primary_source_notes.md)
+- [Source cache index](external_sources/stereoblindness_depth_sources.md)
+- [Deep research report](../research/visual_impairments/stereoblindness/stereoblindness_research_report.md)
 
 ## Sources
 

@@ -5,9 +5,9 @@ depth-accessibility guidance.
 
 ## Source Set
 
-- [Source cache index](/home/eirikr/Github/openperception/docs/external_sources/stereoblindness_depth_sources.md)
-- [Provenance manifest](/home/eirikr/Github/openperception/papers/downloads/stereoblindness/PROVENANCE.json)
-- [Harmonized depth guide](/home/eirikr/Github/openperception/docs/harmonized-depth-accommodation-guide.md)
+- [Source cache index](../../../docs/external_sources/stereoblindness_depth_sources.md)
+- [Provenance manifest](../../../papers/downloads/stereoblindness/PROVENANCE.json)
+- [Harmonized depth guide](../../../docs/harmonized-depth-accommodation-guide.md)
 
 ## 1. Chopin, Bavelier, Levi (2019)
 
@@ -160,6 +160,6 @@ Across the source set, the stable design rules are:
 
 ## Repo Changes Supported By These Notes
 
-- [Depth evidence matrix updates](/home/eirikr/Github/openperception/specs/EVIDENCE_MATRIX.md)
-- [UVAS depth-axis updates](/home/eirikr/Github/openperception/specs/UNIFIED_VISUAL_ACCESSIBILITY_SPEC.md)
-- [Depth validator wording](/home/eirikr/Github/openperception/specs/VALIDATORS_FRAMEWORK.md)
+- [Depth evidence matrix updates](../../../specs/EVIDENCE_MATRIX.md)
+- [UVAS depth-axis updates](../../../specs/UNIFIED_VISUAL_ACCESSIBILITY_SPEC.md)
+- [Depth validator wording](../../../specs/VALIDATORS_FRAMEWORK.md)
