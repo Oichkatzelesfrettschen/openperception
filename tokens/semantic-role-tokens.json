@@ -84,7 +84,7 @@
     "protan": {
       "roles": {
         "danger": {
-          "color": "#B12179",
+          "color": "#BF3185",
           "source": "brand.accentStrong",
           "redundancy": {
             "marker": "triangle",

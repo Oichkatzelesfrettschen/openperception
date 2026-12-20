@@ -89,7 +89,7 @@
       "500": "#5A5FEF"
     },
     "magenta": {
-      "700": "#B12179",
+      "700": "#BF3185",
       "600": "#D62A8A",
       "400": "#EC6FB1"
     },
@@ -97,7 +97,7 @@
       "primary": "#3D35C8",
       "primaryStrong": "#2E2AA1",
       "accent": "#D62A8A",
-      "accentStrong": "#B12179",
+      "accentStrong": "#BF3185",
       "link": "#2E2AA1"
     },
     "viz": {
