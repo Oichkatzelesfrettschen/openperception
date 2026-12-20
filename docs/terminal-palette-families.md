@@ -36,15 +36,15 @@ objective alone let the keyword pink drain to gray (`#9c9c9c`).
 ## Results
 
 Built with Python 3.14, NumPy and scipy 1.18.1, eight SLSQP
-starts per identity level; every committed spec passes all 176 checks of
+starts per identity level and floor form; every committed spec passes all 176 checks of
 `tools/terminal_palette.py check` (the 167 earlier checks plus the
 achromat-style pairs) and the multi-model sweep.
 
-| Family | Strictest feasible identity level | Distance to anchor | Prediction |
+| Family | Strictest level at which a start converged | Distance to anchor | Prediction |
 |---|---|---|---|
 | OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
 | Dracula | hue band 30°, ceiling 1.5 times | 0.160 | holds (needs 30° or more) |
-| Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **fails**: predicted 20° or less |
+| Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **not met by the search**: predicted 20° or less |
 | Consensus of the three | hue band 45°, ceiling 4.0 times | 0.219 | no prediction |
 
 The identity levels widen hue band and chroma ceiling together, strictest
@@ -53,14 +53,23 @@ bounded only the component along the anchor hue, which let a role 45° off
 its anchor reach 1.41 times the ceiling, and a test now holds each committed
 spec to its recorded level. The first sweep, with the hue band alone, found
 Catppuccin feasible at 30°; adding the chroma ceiling to keep it pastel moved
-the strictest feasible level to 45° with a 2.5 times ceiling.
+the strictest converged level to 45° with a 2.5 times ceiling.
+
+A level where no start converges is not shown infeasible: SLSQP is a local
+method. Warm starts from the committed palettes, in both floor forms, also
+fail to converge at every tighter level tried (Catppuccin at 20° and 30°
+with 2.5 times chroma and at 45° with 2.0 times; consensus at 30° with 4.0
+times and at 45° with 2.0 and 2.5 times; Dracula at 20°); the nearest miss,
+Catppuccin at 30° with 2.5 times, ends with its worst constraint at -0.004.
+A proof of infeasibility would need a global method, such as an
+interval or semidefinite relaxation of the floors.
 
 The chroma floor has two forms. The radial form holds the chroma component
 along the anchor hue at 0.5 of the anchor's chroma or more. It is linear, so
 each SLSQP subproblem stays convex in that block, and it is stricter than the
 chroma form, which bounds the full Oklab chroma. Each level tries the radial
 form first, then the chroma form, and the spec records the winning form as
-`chromaFloor`. Neither form alone finds every feasible level. With the
+`chromaFloor`. Neither form alone converges at every level the other reaches. With the
 chroma form alone, Dracula reaches a 30° band at distance 0.160, against 45°
 and 0.180 under the radial form, while Catppuccin finds no feasible start at
 any level, although the chroma form's feasible set contains the radial
@@ -72,7 +81,7 @@ Before the projection, the diff backgrounds reached Oklab chroma 0.191 (mean
 took 90 percent of the gamut's chroma and maximized separation. The search
 now takes the least chroma that keeps added and removed 0.103 apart under
 every model, with each side held to the warm or cool half of the hue circle
-its family uses; peaks fall to 0.075 to 0.100.
+its family uses; peaks fall to 0.075 to 0.105.
 
 ## Decomposition to first principles
 
@@ -117,7 +126,7 @@ Consequences:
   tiers to stay apart.
 - The consensus of the three families is a negative result. Its anchors land
   at keyword 310°, type 182° and function 148°, all near survival minima, and
-  the projection reaches the floors only at the loosest identity level: the
+  the projection converges only at the loosest identity level: the
   type role leaves teal for a saturated green (#2aff03, Oklab chroma 0.29),
   the most saturated color of any port, at distance 0.219. Averaging the
   families moves their roles toward the hues dichromats lose; a palette that
