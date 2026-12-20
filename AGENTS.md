@@ -342,10 +342,10 @@ ps aux | grep claude | wc -l     # Close unnecessary Claude sessions
 **Recovery After Crash**:
 
 ```bash
-# Verify repository integrity
-cd /path/to/openperception       # your checkout
-git fsck --full                  # Should report no errors
-git status                       # Verify clean working tree
+# Verify repository integrity; replace the path with your checkout
+cd /path/to/openperception &&
+  git fsck --full &&             # Should report no errors
+  git status                     # Verify clean working tree
 
 # Test build artifacts
 cd algorithms/libDaltonLens/build
