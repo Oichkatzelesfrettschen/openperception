@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GATE-003 CVD validator (`tools/validators/cvd.py`)
 - Tools test suite (`tools/tests/` -- 27 tests)
 - `.gitmodules` for submodule tracking (was missing)
+- `OPENPERCEPTION_SIBLING_ROOT` names the directory that holds the sibling
+  checkouts the Blender showcase reads; `make showcase-inputs-check` reports an
+  absent sibling as a skip, and the showcase manifests record paths relative to
+  this checkout or to that root
 - `.pre-commit-config.yaml` with ruff, black, and standard hooks
 - `requirements-dev.txt` for development dependencies
 - Daltonization module (`daltonize.py` -- Fidaner and Simple methods)
