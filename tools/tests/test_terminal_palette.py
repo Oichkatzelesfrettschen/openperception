@@ -180,6 +180,21 @@ def test_brettel_matches_daltonlens():
         assert np.allclose(ours, np.clip(reference, 0.0, 1.0), atol=2e-4)
 
 
+def test_committed_spec_holds_across_models_and_severities(spec):
+    if str(DALTONLENS) not in sys.path:
+        sys.path.insert(0, str(DALTONLENS))
+    pytest.importorskip("numpy")
+    pytest.importorskip("daltonlens.simulate")
+    import terminal_palette_sweep as sweep
+
+    dichromat = {"machado2009", "brettel1997", "vienot1999"}
+    rows = [r for r in sweep.sweep(spec) if r["model"] in dichromat]
+    worst = min(rows, key=lambda r: r["min"])
+    assert worst["min"] >= spec["thresholds"]["minCvdDistance"], worst
+    contrast = [r["lowTextContrast"][1] for r in rows if "lowTextContrast" in r]
+    assert min(contrast) >= spec["thresholds"]["minTextContrast"]
+
+
 def test_claude_theme_emitter(spec):
     theme = tp.emit_claude_theme(spec)
     assert theme["base"] == "dark-daltonized"
