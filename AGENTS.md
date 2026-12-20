@@ -311,14 +311,14 @@ ps aux | grep claude | wc -l     # Close unnecessary Claude sessions
 
 3. **Optimized ulimit values** (in /etc/security/limits.conf):
    ```bash
-   # System: AMD Ryzen 5 5600X3D (12 threads), 31GB RAM
+   # Sized for a 12-thread development host with 31 GB of RAM
    # Previous: nproc=4096 (insufficient, caused thread exhaustion)
    # Optimized: nproc=16384 (4x increase, allows 10+ Claude instances)
 
-   eirikr  soft  nproc   16384     # Max user processes/threads
-   eirikr  hard  nproc   32768     # Emergency headroom
-   eirikr  soft  nofile  524288    # File descriptors (adequate)
-   eirikr  hard  nofile  1048576   # Doubled for safety
+   <user>  soft  nproc   16384     # Max user processes/threads
+   <user>  hard  nproc   32768     # Emergency headroom
+   <user>  soft  nofile  524288    # File descriptors (adequate)
+   <user>  hard  nofile  1048576   # Doubled for safety
    ```
 
    **Rationale**:
@@ -342,10 +342,10 @@ ps aux | grep claude | wc -l     # Close unnecessary Claude sessions
 **Recovery After Crash**:
 
 ```bash
-# Verify repository integrity
-cd /home/eirikr/Github/openperception
-git fsck --full                  # Should report no errors
-git status                       # Verify clean working tree
+# Verify repository integrity; replace the path with your checkout
+cd /path/to/openperception &&
+  git fsck --full &&             # Should report no errors
+  git status                     # Verify clean working tree
 
 # Test build artifacts
 cd algorithms/libDaltonLens/build
