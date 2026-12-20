@@ -32,3 +32,163 @@ objective alone let the keyword pink drain to gray (`#9c9c9c`).
 - Diff backgrounds (exploratory, no prediction): least-chroma pairs with and
   without a lightness offset between added and removed, compared by rendered
   previews.
+
+## Results
+
+Built on a CachyOS WSL host (Python 3.14, NumPy, scipy 1.18.1), eight SLSQP
+starts per identity level; every committed spec passes all 176 checks of
+`tools/terminal_palette.py check` (the 167 earlier checks plus the
+achromat-style pairs) and the multi-model sweep.
+
+| Family | Strictest feasible identity level | Distance to anchor | Prediction |
+|---|---|---|---|
+| OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
+| Dracula | hue band 45°, ceiling 1.5 times | 0.180 | holds (needs 30° or more) |
+| Catppuccin | hue band 45°, ceiling 2.5 times | 0.154 | **fails**: predicted 20° or less |
+| Consensus of the three | hue band 45°, ceiling 2.0 times | 0.209 | no prediction |
+
+The identity levels widen hue band and chroma ceiling together, strictest
+first. The first sweep, with the hue band alone, found Catppuccin feasible at
+30°; adding the chroma ceiling to keep it pastel moved the strictest
+feasible level to 45° with a 2.5 times ceiling.
+
+Before the projection, the diff backgrounds reached Oklab chroma 0.191 (mean
+0.131) at hue 265°, the sRGB blue-primary corner, because the diff search
+took 90 percent of the gamut's chroma and maximized separation. The search
+now takes the least chroma that keeps added and removed 0.103 apart under
+every model, with each side held to the warm or cool half of the hue circle
+its family uses; peaks fall to 0.075 to 0.100.
+
+## Decomposition to first principles
+
+Each observer keeps a different set of coordinates of a color. Normal vision
+keeps three (Oklab L, a, b). A full protan or deutan dichromat keeps two:
+lightness and a blue-yellow opponent axis. A tritan keeps lightness and a
+red-teal axis. An achromat keeps lightness alone. Stacking these views gives a
+multi-observer embedding of about ten coordinates, which is a 3-dimensional
+surface, since every view is a function of the same three cone signals; a
+palette passes when every pair of its colors stays at least 0.10 apart in each
+view separately.
+
+`tools/terminal_palette_explorer.py axes` measures, at a color, the local
+Jacobian of each observer's view with respect to normal Oklab and searches for
+the unit direction whose smallest gain over the dichromat observers (Machado
+2009, Viénot 1999, Brettel 1997, each deficiency at full severity) is
+largest, then the best direction orthogonal to it. At five colors (#7f7f7f,
+#cfcfcf, #b0c3c2, #e0a070, #70a0e0) the three axes agree within a few
+degrees:
+
+| Axis | Oklab direction | Worst-dichromat gain |
+|---|---|---|
+| first | lightness | 0.999 to 1.0 |
+| second | hue 61° to 65° (orange) against 241° to 245° (azure) | 0.84 to 0.87 |
+| third | hue 151° to 155° (green) against 331° to 335° (magenta) | 0.37 to 0.41, lost by deutan |
+
+`survival` holds Oklab lightness 0.80 and chroma 0.10 and turns the hue: the
+fraction of chroma the worst dichromat keeps peaks at 0.843 at 65° and 0.842
+at 245°, and falls to 0.084 at 0°, 0.073 at 180°, 0.066 at 300°, 0.050 at
+120°, 0.030 at 355° and 0.024 at 175°.
+
+Consequences:
+
+- Separation that holds for every dichromat lives in a plane: lightness and
+  the orange-azure axis, with the green-magenta axis at less than half
+  strength. The adopted OpenPerception palette sits on that plane (keyword
+  244°, function 86°, string 52°); its blue and amber follow from the floors,
+  and its softened revision keeps the hues and lowers the chroma.
+- Dracula's pink (347°), purple (302°), green (148°) and cyan (213°), and
+  Catppuccin's mauve (307°), teal (184°) and green (138°), sit near survival
+  minima; their ports move those colors by up to 45° and change lightness
+  tiers to stay apart.
+- The consensus of the three families lands at keyword 310°, type 182° and
+  function 148°, all near minima; its port needs the widest moves (distance
+  0.209) and turns its type role to a saturated green. A palette that meets
+  every dichromat in the middle sits on the orange-azure axis, not at the
+  average of the families.
+- Lightness carries everything for an achromat. Seven text roles between
+  Oklab L 0.67 (7:1 on black) and 0.92 (the glare cap) leave at most 0.046
+  between neighbors, below any useful floor; typography supplies the missing
+  channel. Keyword bold, type and constant and comment italic leave at most
+  four regular roles, which the projection spaces 0.05 apart in gray level.
+  The check `achromat-style/{a}~{b}` holds every same-style pair to that
+  floor; it applies where bold and italic render (bat, delta, the Claude Code
+  recoloring mod), and Claude Code's fixed ANSI code-block slots carry no font
+  style.
+
+## Independent recomputation
+
+colour-science 0.4.7, with its own Machado 2009 matrices and Oklab conversion,
+reproduces the repository's worst code-role separation to 1e-4 for every
+palette and deficiency, with the same worst pair. In CAM16-UCS (Li et al.
+2017; average surround, L_A 64/π × 0.2, Y_b 20), the worst simulated pairs
+measure ΔE′ 11.3 to 16.5.
+
+| Palette | Protan | Deutan | Tritan | Worst CAM16-UCS ΔE′ |
+|---|---|---|---|---|
+| OpenPerception OLED Daltonized | 0.1175 | 0.1146 | 0.1132 | 14.05 |
+| OpenPerception OLED Daltonized Soft | 0.1140 | 0.1026 | 0.1017 | 11.97 |
+| Dracula Daltonized OLED | 0.1015 | 0.1031 | 0.1085 | 13.42 |
+| Catppuccin Daltonized OLED | 0.1035 | 0.1058 | 0.1052 | 11.88 |
+| Consensus Daltonized OLED | 0.1031 | 0.1018 | 0.1064 | 11.26 |
+
+## Hypercomplex encodings
+
+Hue rotation in the Oklab a-b plane is multiplication of a + ib by a unit
+complex number, the first Cayley-Dickson step; the identity bands above are
+cones in that plane, written as linear constraints along and across the
+anchor direction. Quaternion color (Sangwine 1996; Ell and Sangwine 2007)
+gives rotations about the gray axis and a hypercomplex Fourier transform for
+images. Encoding the stacked observer coordinates as an octonion or a sedenion
+leaves every palette distance unchanged, since each norm in that sequence is
+the Euclidean norm of the coordinate vector, and dichromat simulation is a
+rank-two projection, which no unit-norm multiplication represents. The
+encodings add notation to the palette problem and no discriminating power.
+
+## Contrast metrics
+
+WCAG 2 contrast remains the contrast metric. APCA (Advanced Perceptual
+Contrast Algorithm) would add polarity awareness for light text on black, and
+its license (Myndex/apca-w3, commit 6c5c066) grants use for WCAG web content
+only and calls other implementations a breach, so the terminal checker does not
+implement it.
+
+## Libraries
+
+| Library | Role here |
+|---|---|
+| DaltonLens-Python (vendored) | Machado 2009, Brettel 1997 and Viénot 1999 simulators for check, sweep, search and preview |
+| NumPy | vectorized simulation and Oklab arithmetic |
+| scipy.optimize (SLSQP) | constrained projection in `terminal_palette_family.py build`; development dependency |
+| Pillow | preview rendering |
+| colour-science 0.4.7 | independent recomputation and CAM16-UCS distances; not a repository dependency |
+
+## Prior work
+
+- Brettel, Viénot and Mollon (1997), JOSA A 14(10), doi:10.1364/josaa.14.002647: the half-plane dichromat projection.
+- Viénot, Brettel and Mollon (1999), Color Research and Application 24(4), doi:10.1002/(sici)1520-6378(199908)24:4<243::aid-col5>3.0.co;2-3: the single-plane protan and deutan simulation.
+- Machado, Oliveira and Fernandes (2009), IEEE TVCG 15(6), doi:10.1109/tvcg.2009.113: severity-graded simulation.
+- Sharma, Wu and Dalal (2005), Color Research and Application 30(1), doi:10.1002/col.20070: CIEDE2000 test pairs.
+- Li et al. (2017), Color Research and Application, doi:10.1002/col.22131: CAM16-UCS.
+- Nuñez, Anderton and Renslow (2018), PLoS ONE, doi:10.1371/journal.pone.0199239: cividis, a colormap optimized for dichromats.
+- Crameri, Shephard and Heron (2020), Nature Communications, doi:10.1038/s41467-020-19160-7: perceptual uniformity and CVD readability in scientific color use.
+- Petroff (2021), arXiv:2107.02270: categorical color cycles optimized for CVD separation and rated by a crowd for appeal.
+- Ou and Luo (2006), Color Research and Application, doi:10.1002/col.20208: a two-color harmony model.
+- Piepenbrock, Mayr, Mund and Buchner (2013), Ergonomics, doi:10.1080/00140139.2013.790485: legibility advantage of dark text on light backgrounds, the cost a dark theme accepts.
+- Sangwine (1996), Electronics Letters, doi:10.1049/el:19961331, and Ell and Sangwine (2007), IEEE TIP, doi:10.1109/tip.2006.884955: quaternion and hypercomplex color.
+- Okabe and Ito (2008), "Color Universal Design", a web publication without an OpenAlex record.
+
+OpenAlex resolved each DOI above on 2026-12-20.
+
+## Reproduce
+
+```sh
+python3 tools/terminal_palette_family.py build --family tokens/upstream/dracula.json --out tokens/terminal-dracula-daltonized.json
+python3 tools/terminal_palette_family.py consensus --family tokens/upstream/dracula.json tokens/upstream/catppuccin.json tokens/upstream/openperception-oled.json --out tokens/upstream/consensus.json
+python3 tools/terminal_palette.py --spec tokens/terminal-dracula-daltonized.json check
+python3 tools/terminal_palette_explorer.py axes --color "#7f7f7f"
+python3 tools/terminal_palette_preview.py --family tokens/upstream/dracula.json --spec tokens/terminal-dracula-daltonized.json --out preview.png
+```
+
+SLSQP coordinates move with the floating-point environment, so a rebuild on
+another host can return different hex values that pass the same floors; the
+committed specs are the record, and the tests hold them to the floors.
