@@ -143,7 +143,12 @@ def test_contrast_ratio_extremes():
     assert tp.contrast_ratio("#777777", "#777777") == pytest.approx(1.0)
 
 
+DALTONLENS = tp.ROOT / "algorithms" / "DaltonLens-Python"
+
+
 def test_matrices_match_daltonlens():
+    if str(DALTONLENS) not in sys.path:
+        sys.path.insert(0, str(DALTONLENS))
     simulate = pytest.importorskip("daltonlens.simulate")
     np = pytest.importorskip("numpy")
     table = {
@@ -157,6 +162,8 @@ def test_matrices_match_daltonlens():
 
 
 def test_brettel_matches_daltonlens():
+    if str(DALTONLENS) not in sys.path:
+        sys.path.insert(0, str(DALTONLENS))
     simulate = pytest.importorskip("daltonlens.simulate")
     np = pytest.importorskip("numpy")
     sim = simulate.Simulator_Brettel1997()
