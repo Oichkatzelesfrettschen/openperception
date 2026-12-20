@@ -29,7 +29,7 @@ blocks read, whatever Claude Code theme is active.
   glare and halation on a black panel. The role floors hold again after each
   dichromat simulation, because protan vision darkens long-wavelength colors.
 - **Diffs.** Foreground contrast on each diff background (4.5:1). Every code
-  role on every diff background, since delta and Claude Code draw syntax there
+  role on every diff background, since delta draws syntax there
   (4.5:1 for text roles, 3:1 for dim roles). The added versus removed
   distance at the line, dimmed and word levels under each simulation (0.10).
 

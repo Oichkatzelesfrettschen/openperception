@@ -28,7 +28,7 @@ Predictions:
 - Precision: float throughout, through each simulator's linear-RGB method. A first pass through the uint8 `simulate_cvd` path shifted values by up to 0.003, and these tables replace it.
 - Groups: the eight code roles; Claude Code's six ANSI code-block roles plus the foreground; the six base ANSI hues; the added and removed diff backgrounds.
 
-## Results for the palette as committed
+## Results for the first palette (searched under Machado 2009 alone)
 
 | Model | Protan | Deutan | Tritan |
 |---|---|---|---|
@@ -64,13 +64,13 @@ The gate passes token variants that fail for the viewers they serve.
 - Every code role is checked on every diff background: text roles at 4.5:1 or more, dim roles at 3:1 or more (`minDiffDimContrast`).
 - The added~removed separation is checked at the line, dimmed and word levels.
 
-With these checks the committed palette fails 19 of 167.
+With these checks the first palette fails 19 of 167.
 
 ## Adopted palette (exploratory search, then the check)
 
 A seeded hill climb in OKLCH (`tools/terminal_palette_search.py`) maximizes the worst separation over every model and severity above. Its constraints are 7:1 text contrast, normal and simulated; 4.5:1 for dim roles, normal and simulated; the 18:1 glare cap; a neutral plain color; and 4.5:1 for ANSI blue. Diff backgrounds come from a grid over hue pairs at fixed lightness.
 
-| Role | Committed | Candidate |
+| Role | First palette | Adopted palette |
 |---|---|---|
 | keyword (bold) | #75c6ff | #48b1ff |
 | type | #40f9fe | #6efdff |
@@ -89,5 +89,6 @@ The owner adopted the candidate, and it is now the committed spec. It passes all
 ## Open items
 
 - Claude Code interface accents (`claudeUi`) carry no separation check.
+- Claude Code draws its own diff view with Monokai Extended syntax colors under a dark theme base. Those colors are fixed in Claude Code, and `check` does not cover them. On the adopted backgrounds, Monokai's keyword pink #f92672 measures 4.18:1 on diffAdded and 3.73:1 on diffAddedWord, falling to 2.41:1 and 2.04:1 under Machado protan; its comment #75715e measures 2.82 to 3.64:1. On the first palette's backgrounds the keyword measured 3.60:1 on diffAdded (2.34:1 under protan), so the adopted backgrounds raise it. With the `dark-ansi` base, Claude Code draws diffs from the terminal's ANSI palette, which `check` covers; that base gives up the dark-daltonized interface colors.
 - The achromatopsia bound holds while every role is a text role at 7:1. Separation beyond 0.10 would need a font cue on more roles or a lower contrast floor for some of them.
 - The simulators are models; no observer study in this repository confirms any of these thresholds.

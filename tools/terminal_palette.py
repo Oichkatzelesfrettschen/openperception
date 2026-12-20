@@ -259,7 +259,7 @@ def check(spec: dict) -> list[Finding]:
         findings.append(
             Finding(f"diff-text/{key}", status, color, c, t["minDiffTextContrast"])
         )
-        # delta and Claude Code draw syntax colors over the diff backgrounds.
+        # delta draws syntax colors over the diff backgrounds.
         for name, role in role_colors(spec).items():
             floor = t["minDiffDimContrast"] if name in dim else t["minDiffTextContrast"]
             c = contrast_ratio(role, color)
