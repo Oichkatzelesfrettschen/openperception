@@ -9,7 +9,7 @@ This is a scoping pass across four threads that were getting conflated:
 1. human-visible palette design for `openperception`,
 2. current color-vision-deficiency research,
 3. QCD "color" language around quarks, gluons, and SU(3),
-4. Cayley-Dickson and surreal algebra references in `~/Github/open_gororoba` and `~/Documents`.
+4. Cayley-Dickson and surreal algebra references in the open_gororoba project and the author's local notes.
 
 The main conclusion is simple:
 
@@ -97,7 +97,7 @@ That is a symmetry statement about strong interactions, not a prescription for U
 
 ### 4. What does Cayley-Dickson add?
 
-From the harmonized surreal Cayley-Dickson draft in `~/Documents`, the rigorous part is the standard doubling:
+From the author's harmonized surreal Cayley-Dickson draft (local notes, outside this repository), the rigorous part is the standard doubling:
 
 `A_(n+1)(F) = CD(A_n(F); -1) = A_n(F) + A_n(F)`
 
@@ -246,21 +246,21 @@ That is the only rigorous answer to "a unified color scheme for everyone."
 - Proposed mauve/indigo/burgundy tokens should be added as a non-default experimental variant before replacing the production default.
 - The same DaltonLens simulation and contrast checks should be run on charts, not just brand tokens.
 
-## Relevant local files from `~/Documents`
+## Relevant local sources outside this repository
 
 The most obviously relevant unique items I found were:
 
-1. `~/Documents/Writing/Monographs/Theme Synthesis_ Mahogany, Burgundy, Dark Red.pdf`
+1. A local monograph on a mahogany, burgundy and dark-red theme synthesis
    - A direct aesthetic predecessor for the burgundy/mahogany line.
-2. `~/Documents/Writing/Monographs/Red & Mahogany MATE Themes.pdf`
+2. A local monograph on red and mahogany desktop themes
    - Likely useful for desktop-theme translation and atmosphere vocabulary.
-3. `~/Documents/Projects/CayleyDickson/speculatory_surreal_cayley_dickson/surreal_cayley_dickson_harmonized.md`
+3. The author's harmonized surreal Cayley-Dickson draft
    - The cleanest local statement of what is rigorous vs speculative in the surreal CD material.
-4. `~/Documents/Projects/CayleyDickson/tier1_core_cd_algebra/cd_tower_structure/2505.11747v3.pdf`
+4. Wilmot (2025), "Structure of the Cayley-Dickson algebras", arXiv:2505.11747v3
    - Recent Cayley-Dickson structure reference, already mirrored in the local corpus.
-5. `~/Documents/Writing/Monographs/Cayley-Dickson Ladder Taxonomy and Nomenclature from 32D to 8192D with open_gororoba Integration.pdf`
+5. A local monograph on Cayley-Dickson ladder taxonomy and nomenclature from 32D to 8192D
    - Relevant if the palette naming scheme is going to borrow algebraic tier language.
-6. `~/Documents/Projects/CayleyDickson/tier1_core_cd_algebra/interleaved_generation_physics/tang_2023_230814768_sedenion_su5.pdf`
+6. Tang and Tang (2023), "Sedenion algebra for three lepton/quark generations and its relations to SU(5)", arXiv:2308.14768
    - Relevant to the particle-physics analogy layer, but should be treated as analogy support, not palette evidence.
 
 ## Recommended next actions
@@ -289,4 +289,4 @@ Local:
 - `tools/contrast_check.py`
 - `tools/separation_check.py`
 - `algorithms/DaltonLens-Python/daltonlens/simulate.py`
-- `~/Documents/Projects/CayleyDickson/speculatory_surreal_cayley_dickson/surreal_cayley_dickson_harmonized.md`
+- The author's harmonized surreal Cayley-Dickson draft (local notes, outside this repository)
