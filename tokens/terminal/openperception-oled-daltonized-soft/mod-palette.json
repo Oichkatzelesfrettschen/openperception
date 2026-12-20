@@ -1,0 +1,34 @@
+{
+  "name": "OpenPerception OLED Daltonized Soft",
+  "foreground": "#acbcb1",
+  "roles": {
+    "keyword": {
+      "color": "#5fb1f1",
+      "bold": true
+    },
+    "type": {
+      "color": "#59e8fa",
+      "italic": true
+    },
+    "function": {
+      "color": "#f2c350"
+    },
+    "string": {
+      "color": "#e5955a"
+    },
+    "number": {
+      "color": "#9f94a9"
+    },
+    "constant": {
+      "color": "#daefad",
+      "italic": true
+    },
+    "comment": {
+      "color": "#747870",
+      "italic": true
+    },
+    "plain": {
+      "color": "#acbcb1"
+    }
+  }
+}

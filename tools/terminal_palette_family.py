@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""
+Daltonized OLED terminal palettes anchored to an upstream theme family.
+
+WHY: A theme family such as Dracula or Catppuccin carries its identity in the
+     hue and chroma of each syntax role. Maximizing the worst separation pushes
+     every color to the sRGB gamut edge, so the port keeps the family's colors
+     where they sit and moves each one only as far as the floors require.
+WHAT: `anchor` merges the dark flavors of a family file in tokens/upstream/
+     into one OKLCH target per named color: mean lightness, mean chroma and
+     the chroma-weighted circular mean hue. `build` finds, at the strictest
+     identity level where a start converges, the palette nearest that target
+     by a weighted squared Oklab distance whose hue term carries four times the
+     weight, that meets every floor of tools/terminal_palette.py under the
+     Machado 2009, Viénot 1999 and Brettel 1997 models; diff backgrounds take
+     the least chroma that keeps added and removed apart under every model.
+     The projection runs scipy.optimize SLSQP from the anchor and from
+     perturbed starts; scipy is a development dependency.
+HOW: python3 tools/terminal_palette_family.py anchor --family tokens/upstream/dracula.json
+     python3 tools/terminal_palette_family.py build --family tokens/upstream/dracula.json \\
+         --out tokens/terminal-dracula-daltonized.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import terminal_palette as tp
+import terminal_palette_search as tps
+
+
+ROLE_NAMES = (
+    "keyword",
+    "type",
+    "function",
+    "string",
+    "number",
+    "constant",
+    "comment",
+    "plain",
+)
+# Claude Code paints reply code with these fixed ANSI slots.
+CLAUDE_ANSI_ROLES = {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8,
+}
+HUE_WEIGHT = 4.0
+CHROMA_WEIGHT = 2.0
+PLAIN_CHROMA = 0.03
+# Identity: an anchor color of this chroma or more keeps its hue within the
+# band and at least IDENTITY_CHROMA of its chroma.
+CHROMATIC = 0.05
+IDENTITY_CHROMA = 0.5
+FLOOR_FORMS = ("radial", "chroma")
+# Chroma ceilings, strictest first: max(scale times the anchor chroma, anchor
+# plus the addend); a pastel family stays as near pastel as the floors allow.
+CEILINGS = ((1.5, 0.04), (2.0, 0.06), (2.5, 0.08), (4.0, 0.2))
+HUE_BANDS = (10.0, 20.0, 30.0, 45.0)
+SEPARATION_MARGIN = 1.03
+CONTRAST_MARGIN = 1.01
+PENALTY_WEIGHT = 50.0
+LIGHTNESS_CAP = 0.92
+BRIGHT_LIFT = 0.07
+BRIGHT_CHROMA = 0.85
+BRETTEL_SEVERITIES = (0.25, 0.5, 0.75, 1.0)
+# Oklab lightness of the line, dimmed and word diff backgrounds; at these
+# levels the foreground and every syntax role keep their diff contrast floors.
+DIFF_LIGHTNESS = {
+    ("diffAdded", "diffRemoved"): 0.271,
+    ("diffAddedDimmed", "diffRemovedDimmed"): 0.221,
+    ("diffAddedWord", "diffRemovedWord"): 0.310,
+}
+DIFF_HUE_COST = 0.02
+
+
+def hex_lch(color: str) -> np.ndarray:
+    return tps.linear_to_lch(np.array([tp.linear_rgb(color)]))[0]
+
+
+def circular_mean(hues: np.ndarray, weights: np.ndarray) -> float:
+    return math.atan2(float(weights @ np.sin(hues)), float(weights @ np.cos(hues)))
+
+
+def anchor(family: dict) -> dict[str, tuple[float, float, float]]:
+    """One OKLCH target per color name, merged over the dark flavors."""
+    dark = [f for f in family["flavors"].values() if f["dark"]]
+    names = sorted(
+        {r["color"] for r in family["roles"].values()}
+        | set(family["ansi"].values())
+        | set(family["diff"].values())
+    )
+    cap = family.get("anchorChromaCap")
+    out = {}
+    for name in names:
+        lch = np.array([hex_lch(f["colors"][name]) for f in dark])
+        chroma = float(lch[:, 1].mean())
+        if cap is not None:
+            chroma = min(chroma, cap)
+        hue = circular_mean(lch[:, 2], lch[:, 1] + 1e-9)
+        out[name] = (float(lch[:, 0].mean()), chroma, hue)
+    return out
+
+
+def clamp_chroma(lch: np.ndarray) -> np.ndarray:
+    out = lch.copy()
+    for i, (lightness, chroma, hue) in enumerate(out):
+        out[i, 1] = min(chroma, tps.max_chroma(float(lightness), float(hue)))
+    return out
+
+
+class Models(tps.Models):
+    """terminal_palette_search.Models with Brettel 1997 at four severities."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The parent lists each deficiency's planes once per severity.
+        planes = [(t1, t2, n) for t1, t2, n, _ in self.brettel[::2]]
+        self.brettel = [
+            (t1, t2, n, severity)
+            for t1, t2, n in planes
+            for severity in BRETTEL_SEVERITIES
+        ]
+
+
+class Problem:
+    def __init__(
+        self,
+        family: dict,
+        thresholds: dict,
+        band: float = 45.0,
+        ceiling: tuple[float, float] = CEILINGS[-1],
+        floor: str = "radial",
+    ) -> None:
+        if floor not in FLOOR_FORMS:
+            raise ValueError(f"floor form {floor!r} not in {FLOOR_FORMS}")
+        self.family = family
+        self.floor = floor
+        self.band = band
+        self.ceiling_rule = ceiling
+        self.t = thresholds
+        self.targets = anchor(family)
+        roles = family["roles"]
+        self.vars = sorted(
+            {roles[r]["color"] for r in ROLE_NAMES} | set(family["ansi"].values())
+        )
+        self.index = {n: i for i, n in enumerate(self.vars)}
+        self.role_var = np.array([self.index[roles[r]["color"]] for r in ROLE_NAMES])
+        self.dim = set(family.get("dimRoles", ["comment"]))
+        ansi = {int(k): v for k, v in family["ansi"].items()}
+        slot_var = dict(ansi)
+        slot_var[12] = roles["keyword"]["color"]
+        slot_var[8] = roles["comment"]["color"]
+        claude = [self.index[slot_var[s]] for s in CLAUDE_ANSI_ROLES.values()]
+        claude.append(self.index[roles["plain"]["color"]])
+        groups = (
+            list(self.role_var),
+            claude,
+            [self.index[ansi[s]] for s in range(1, 7)],
+        )
+        pairs = {tuple(sorted(p)) for g in groups for p in itertools.combinations(g, 2)}
+        if any(a == b for a, b in pairs):
+            raise ValueError("two separated slots share one color name")
+        self.pairs = np.array(sorted(pairs))
+        floors = np.full(len(self.vars), thresholds["minDimContrast"])
+        for r, v in zip(ROLE_NAMES, self.role_var, strict=True):
+            if r not in self.dim:
+                floors[v] = max(floors[v], thresholds["minTextContrast"])
+        self.contrast_floor = floors
+        self.role_floor = np.array(
+            [
+                thresholds["minDimContrast"]
+                if r in self.dim
+                else thresholds["minTextContrast"]
+                for r in ROLE_NAMES
+            ]
+        )
+        styles = [
+            (bool(roles[r].get("bold")), bool(roles[r].get("italic")))
+            for r in ROLE_NAMES
+        ]
+        self.style_pairs = np.array(
+            [
+                (a, b)
+                for a, b in itertools.combinations(range(len(ROLE_NAMES)), 2)
+                if styles[a] == styles[b]
+            ]
+        )
+        self.target = np.array([self.targets[n] for n in self.vars])
+        identity = family.get("identityWeights", {})
+        self.weight = np.array([float(identity.get(n, 1.0)) for n in self.vars])
+        # Same-style roles keep the anchor's lightness order, which turns each
+        # achromat gap into one smooth one-sided constraint.
+        anchor_l = self.target[self.role_var, 0]
+        self.style_sign = np.array(
+            [1.0 if anchor_l[a] >= anchor_l[b] else -1.0 for a, b in self.style_pairs]
+        )
+        chromatic = [i for i in range(len(self.vars)) if self.target[i, 1] >= CHROMATIC]
+        self.chromatic = np.array(chromatic, dtype=int)
+        self.neutral = np.array(
+            [i for i in range(len(self.vars)) if self.target[i, 1] < CHROMATIC],
+            dtype=int,
+        )
+        c0 = self.target[self.chromatic, 1]
+        self.ceiling = np.maximum(ceiling[0] * c0, c0 + ceiling[1])
+        hue = self.target[self.chromatic, 2]
+        self.radial = np.stack([np.cos(hue), np.sin(hue)], 1)
+        self.tangent = np.stack([-np.sin(hue), np.cos(hue)], 1)
+        self.models = Models()
+
+    def lch(self, x: np.ndarray) -> np.ndarray:
+        lab = x.reshape(-1, 3)
+        return np.stack(
+            [
+                lab[:, 0],
+                np.hypot(lab[:, 1], lab[:, 2]),
+                np.arctan2(lab[:, 2], lab[:, 1]),
+            ],
+            1,
+        )
+
+    def distance(self, x: np.ndarray) -> float:
+        """Weighted sum of squared lightness, chroma and hue differences.
+
+        The specs record this objective as "distance"; it is squared, so its
+        square root is the weighted Oklab distance.
+        """
+        lch = self.lch(x)
+        d_l = lch[:, 0] - self.target[:, 0]
+        d_c = lch[:, 1] - self.target[:, 1]
+        # The hue term scales with the anchor's chroma, so draining a color of
+        # chroma does not erase its hue penalty.
+        d_h = 2 * self.target[:, 1] * np.sin((lch[:, 2] - self.target[:, 2]) / 2)
+        return float(
+            (
+                self.weight * (d_l**2 + CHROMA_WEIGHT * d_c**2 + HUE_WEIGHT * d_h**2)
+            ).sum()
+        )
+
+    def constraints(self, x: np.ndarray) -> np.ndarray:
+        """Every floor as g(x) >= 0, each block scaled to order one."""
+        t = self.t
+        lab = x.reshape(-1, 3)
+        raw = np.cbrt(np.zeros(1)) + (lab @ np.linalg.inv(tps.LAB_FROM_LMS).T) ** 3
+        lin_raw = raw @ np.linalg.inv(tps.LMS_FROM_LINEAR).T
+        lin = np.clip(lin_raw, 0, 1)
+        sims = self.models.apply(lin)
+        oklab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
+        sep = np.linalg.norm(
+            oklab[:, self.pairs[:, 0]] - oklab[:, self.pairs[:, 1]], axis=2
+        )
+        blocks = [10 * (sep.ravel() - t["minCvdDistance"] * SEPARATION_MARGIN)]
+        y = lin @ tps.LUMA
+        normal = tps.contrast(y)
+        blocks.append(
+            (normal - self.contrast_floor * CONTRAST_MARGIN) / self.contrast_floor
+        )
+        blocks.append((t["maxContrast"] - normal) / t["maxContrast"])
+        seen = tps.contrast(sims[self.models.dichromat][:, self.role_var] @ tps.LUMA)
+        blocks.append(
+            ((seen - self.role_floor * CONTRAST_MARGIN) / self.role_floor).ravel()
+        )
+        blocks.append(10 * (LIGHTNESS_CAP - lab[self.role_var, 0]))
+        blocks.append(self.identity(x))
+        floor = t.get("minAchromatDistance")
+        if floor is not None and len(self.style_pairs):
+            gray = np.cbrt(np.clip(y[self.role_var], 0, None))
+            gap = gray[self.style_pairs[:, 0]] - gray[self.style_pairs[:, 1]]
+            blocks.append(10 * (self.style_sign * gap - floor * SEPARATION_MARGIN))
+        blocks.append(10 * lin_raw.ravel())
+        blocks.append(10 * (1 - lin_raw.ravel()))
+        return np.concatenate(blocks)
+
+    def identity(self, x: np.ndarray) -> np.ndarray:
+        """Hue band, chroma floor and ceiling, and neutral caps as g(x) >= 0."""
+        lab = x.reshape(-1, 3)
+        blocks = []
+        ab = lab[self.chromatic, 1:]
+        radial = (ab * self.radial).sum(1)
+        tangent = (ab * self.tangent).sum(1)
+        slope = math.tan(math.radians(self.band))
+        # The radial form bounds the chroma along the anchor direction, a
+        # linear and stricter stand-in for the full-chroma floor that keeps
+        # each SLSQP subproblem convex in this block.
+        held = radial if self.floor == "radial" else np.hypot(ab[:, 0], ab[:, 1])
+        blocks.append(10 * (held - IDENTITY_CHROMA * self.target[self.chromatic, 1]))
+        blocks.append(10 * (radial * slope - tangent))
+        blocks.append(10 * (radial * slope + tangent))
+        blocks.append(10 * (self.ceiling - np.hypot(ab[:, 0], ab[:, 1])))
+        # Near-neutral anchors (plain text, gray comments) stay near neutral.
+        neutral = lab[self.neutral, 1:]
+        cap = np.maximum(PLAIN_CHROMA, self.target[self.neutral, 1])
+        blocks.append(10 * (cap - np.hypot(neutral[:, 0], neutral[:, 1])))
+        return np.concatenate(blocks)
+
+    def start(self, rng: np.random.Generator | None) -> np.ndarray:
+        lch = self.target.copy()
+        lch[self.role_var, 0] = np.minimum(lch[self.role_var, 0], LIGHTNESS_CAP)
+        lch = clamp_chroma(lch)
+        if rng is not None:
+            lch = lch + rng.normal(0, [0.04, 0.02, 0.15], lch.shape)
+            lch[:, 0] = np.clip(lch[:, 0], 0.3, LIGHTNESS_CAP)
+            lch[:, 1] = np.clip(lch[:, 1], 0, None)
+            lch = clamp_chroma(lch)
+        return np.stack(
+            [lch[:, 0], lch[:, 1] * np.cos(lch[:, 2]), lch[:, 1] * np.sin(lch[:, 2])], 1
+        ).ravel()
+
+    def project(self, seed: int, iters: int) -> tuple[np.ndarray, float, float]:
+        """Nearest point to the anchor that meets every floor (SLSQP)."""
+        from scipy.optimize import minimize
+
+        rng = None if seed == 0 else np.random.default_rng(seed)
+        x0 = self.start(rng)
+        # Phase one raises the worst constraint through a slack variable, which
+        # keeps every linearized subproblem feasible; phase two projects.
+        elastic = minimize(
+            lambda z: -z[-1] + 0.01 * self.distance(z[:-1]),
+            np.append(x0, self.constraints(x0).min()),
+            method="SLSQP",
+            constraints=[
+                {"type": "ineq", "fun": lambda z: self.constraints(z[:-1]) - z[-1]}
+            ],
+            options={"maxiter": iters, "ftol": 1e-12},
+        )
+        x = elastic.x[:-1]
+        if self.constraints(x).min() >= 0:
+            result = minimize(
+                self.distance,
+                x,
+                method="SLSQP",
+                constraints=[{"type": "ineq", "fun": self.constraints}],
+                options={"maxiter": iters, "ftol": 1e-12},
+            )
+            if self.constraints(result.x).min() >= -1e-9:
+                x = result.x
+        worst = float(self.constraints(x).min())
+        return self.lch(x), self.distance(x), worst
+
+
+def bright(lch: np.ndarray) -> np.ndarray:
+    lightness = min(float(lch[0]) + BRIGHT_LIFT, LIGHTNESS_CAP)
+    hue = float(lch[2])
+    chroma = min(float(lch[1]) * BRIGHT_CHROMA, tps.max_chroma(lightness, hue))
+    return np.array([lightness, chroma, hue])
+
+
+def to_hex(lch: np.ndarray) -> str:
+    return tps.to_hex(np.clip(tps.lch_to_linear(np.atleast_2d(lch)), 0, 1))[0]
+
+
+def build_ansi(problem: Problem, lch: np.ndarray) -> list[str]:
+    roles = problem.family["roles"]
+    ansi = {int(k): v for k, v in problem.family["ansi"].items()}
+    of = {n: lch[i] for n, i in problem.index.items()}
+    plain = of[roles["plain"]["color"]]
+    slots = ["#000000"]
+    slots += [to_hex(of[ansi[s]]) for s in range(1, 7)]
+    slots += [to_hex(plain), to_hex(of[roles["comment"]["color"]])]
+    slots += [to_hex(bright(of[ansi[s]])) for s in range(1, 7)]
+    slots.append(to_hex(np.array([LIGHTNESS_CAP, 0.0, 0.0])))
+    slots[12] = to_hex(of[roles["keyword"]["color"]])
+    return slots
+
+
+def hue_gap(hue: np.ndarray, target: float) -> np.ndarray:
+    """Angular distance to the target hue, as a fraction of a half turn."""
+    return np.abs(np.angle(np.exp(1j * (hue - target)))) / math.pi
+
+
+def warm(hue: np.ndarray) -> np.ndarray:
+    """Oklab hues from -60 to 120 degrees: reds, oranges and yellows."""
+    return np.mod(np.degrees(hue) + 60, 360) < 180
+
+
+def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:
+    """Least-chroma added and removed backgrounds per diff level."""
+    t = problem.t
+    targets = problem.targets
+    hue_added = targets[problem.family["diff"]["added"]][2]
+    hue_removed = targets[problem.family["diff"]["removed"]][2]
+    role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
+    fg_y = tp.relative_luminance(foreground)
+    models = problem.models
+    out = {}
+    for (added, removed), lightness in DIFF_LIGHTNESS.items():
+        cands = []
+        for hue in np.radians(np.arange(0, 360, 5)):
+            top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+            for chroma in np.arange(0.01, top, 0.005):
+                lin = np.clip(
+                    tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
+                )
+                y = float(lin @ tps.LUMA)
+                ok = (
+                    tps.contrast(np.array(fg_y), y)
+                    >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+                )
+                ok = ok and all(
+                    tps.contrast(np.array(ry), y)
+                    >= CONTRAST_MARGIN
+                    * (
+                        t["minDiffDimContrast"]
+                        if n in problem.dim
+                        else t["minDiffTextContrast"]
+                    )
+                    for n, ry in role_y.items()
+                )
+                if ok:
+                    cands.append((float(chroma), float(hue), lin))
+        lins = np.stack([c[2] for c in cands])
+        sims = models.apply(lins)
+        lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
+        chroma = np.array([c[0] for c in cands])
+        hue = np.array([c[1] for c in cands])
+
+        cost_a = chroma + DIFF_HUE_COST * hue_gap(hue, hue_added)
+        cost_r = chroma + DIFF_HUE_COST * hue_gap(hue, hue_removed)
+        # Each side stays in the warm or cool half of the hue circle that its
+        # family anchor occupies, so added and removed never trade places.
+        side = warm(hue)
+        cost_a[side != warm(np.array([hue_added]))[0]] = np.inf
+        cost_r[side != warm(np.array([hue_removed]))[0]] = np.inf
+        floor = t["minCvdDistance"] * SEPARATION_MARGIN
+        best = None
+        for a in np.argsort(cost_a):
+            if not np.isfinite(cost_a[a]) or (
+                best is not None and cost_a[a] >= best[0]
+            ):
+                break
+            sep = np.linalg.norm(lab[:, a][:, None] - lab, axis=2).min(axis=0)
+            pair_cost = np.maximum(cost_a[a], cost_r)
+            pair_cost[sep < floor] = np.inf
+            r = int(np.argmin(pair_cost))
+            if np.isfinite(pair_cost[r]) and (best is None or pair_cost[r] < best[0]):
+                best = (float(pair_cost[r]), int(a), r, float(sep[r]))
+        if best is None:
+            raise ValueError(f"no diff pair meets the floors at {added}")
+        _, a, r, sep = best
+        out[added] = tps.to_hex(lins[a][None])[0]
+        out[removed] = tps.to_hex(lins[r][None])[0]
+    return out
+
+
+def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
+    thresholds = dict(base_spec["thresholds"])
+    thresholds.update(family.get("thresholds", {}))
+    best = None
+    tried = []
+    # Identity levels from strictest to loosest: hue band and chroma ceiling
+    # loosen together; at equal rank the hue band stays tighter.
+    levels = sorted(
+        itertools.product(range(len(HUE_BANDS)), range(len(CEILINGS))),
+        key=lambda bc: (bc[0] + bc[1], bc[0]),
+    )
+    # Each level tries the convex radial floor, then the full-chroma floor:
+    # the second admits more palettes, and SLSQP can miss points of the
+    # first inside it, so neither form alone finds every feasible level.
+    for band_index, ceiling_index in levels:
+        band, ceiling = HUE_BANDS[band_index], CEILINGS[ceiling_index]
+        for form in FLOOR_FORMS:
+            candidate = Problem(family, thresholds, band, ceiling, form)
+            least = -math.inf
+            for seed in seeds:
+                lch, distance, worst = candidate.project(seed, iters)
+                least = max(least, worst)
+                if worst >= -1e-6 and (best is None or distance < best[1]):
+                    best = (lch, distance, seed)
+                    problem = candidate
+            tried.append(
+                {
+                    "hueBand": band,
+                    "chromaCeiling": list(ceiling),
+                    "chromaFloor": form,
+                    "worstConstraint": round(least, 5),
+                }
+            )
+            if best is not None:
+                break
+        if best is not None:
+            break
+    if best is None:
+        raise ValueError(f"no start met every floor in any hue band: {tried}")
+    lch, distance, seed = best
+    roles_in = family["roles"]
+    code_roles = {}
+    for r in ROLE_NAMES:
+        entry = {"color": to_hex(lch[problem.index[roles_in[r]["color"]]])}
+        for flag in ("bold", "italic"):
+            if roles_in[r].get(flag):
+                entry[flag] = True
+        code_roles[r] = entry
+    foreground = code_roles["plain"]["color"]
+    anchors = {}
+    for r in ROLE_NAMES:
+        name = roles_in[r]["color"]
+        target = to_hex(clamp_chroma(np.array([problem.targets[name]]))[0])
+        got = code_roles[r]["color"]
+        anchors[r] = {
+            "source": name,
+            "anchor": target,
+            "anchorLch": [
+                round(float(problem.targets[name][0]), 5),
+                round(float(problem.targets[name][1]), 5),
+                round(math.degrees(float(problem.targets[name][2])) % 360, 3),
+            ],
+            "deltaEOk": round(
+                float(
+                    np.linalg.norm(
+                        np.array(tp.linear_to_oklab(tp.linear_rgb(got)))
+                        - np.array(tp.linear_to_oklab(tp.linear_rgb(target)))
+                    )
+                ),
+                4,
+            ),
+        }
+    spec = {
+        "name": family["outputName"],
+        "schemaVersion": base_spec["schemaVersion"],
+        "description": family["outputDescription"],
+        "background": "#000000",
+        "foreground": foreground,
+        "ansi": build_ansi(problem, lch),
+        "codeRoles": code_roles,
+        "claudeAnsiRoles": dict(CLAUDE_ANSI_ROLES),
+        "diff": search_diff(problem, code_roles, foreground),
+        "claudeUi": base_spec["claudeUi"],
+        "thresholds": thresholds,
+        "dimRoles": sorted(problem.dim),
+        "simulation": base_spec["simulation"],
+        "anchor": {
+            "family": family["family"],
+            "merge": "mean Oklab lightness and chroma of the dark flavors, chroma-weighted circular mean hue",
+            "weights": {"lightness": 1.0, "chroma": CHROMA_WEIGHT, "hue": HUE_WEIGHT},
+            "hueBand": problem.band,
+            "chromaCeiling": list(problem.ceiling_rule),
+            "chromaFloor": problem.floor,
+            "bandsTried": tried,
+            "identity": (
+                f"anchor chroma {CHROMATIC} or more: hue within the band, chroma from "
+                f"{IDENTITY_CHROMA} of the anchor to the chroma ceiling, "
+                f"the floor on the component along the anchor hue (radial) or "
+                f"on the full chroma (chroma), as chromaFloor records; "
+                f"max(scale times the anchor, anchor plus addend); "
+                f"below it: chroma at most max({PLAIN_CHROMA}, anchor)"
+            ),
+            "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
+            "start": seed,
+            "maxIterations": iters,
+            "distance": round(distance, 5),
+            "roles": anchors,
+        },
+        "provenance": family["outputProvenance"],
+    }
+    return spec
+
+
+def consensus(families: list[dict]) -> dict:
+    """A family whose flavors are the merged anchors of other families.
+
+    Each source family votes once per role, by its role colors; slot 1 of the
+    ANSI palette takes each family's ANSI red. The anchor of the result is the
+    mean lightness and chroma and the chroma-weighted circular mean hue of
+    the votes: the point the families meet in the middle.
+    """
+    flavors = {}
+    for family in families:
+        targets = anchor(family)
+        hexes = {n: to_hex(clamp_chroma(np.array([v]))[0]) for n, v in targets.items()}
+        dark = next(f for f in family["flavors"].values() if f["dark"])
+        colors = {r: hexes[spec["color"]] for r, spec in family["roles"].items()}
+        colors["red"] = (
+            dark["ansi"][1] if "ansi" in dark else hexes[family["ansi"]["1"]]
+        )
+        colors["added"] = hexes[family["diff"]["added"]]
+        colors["removed"] = hexes[family["diff"]["removed"]]
+        flavors[family["family"]] = {"dark": True, "colors": colors}
+    styles = families[0]["roles"]
+    return {
+        "family": "Consensus of " + ", ".join(f["family"] for f in families),
+        "description": "Each role at the mean of the merged anchors of the source families.",
+        "sources": [{"family": f["family"]} for f in families],
+        "roles": {
+            r: {**{k: v for k, v in s.items() if k != "color"}, "color": r}
+            for r, s in styles.items()
+        },
+        "ansi": {
+            "1": "red",
+            "2": "string",
+            "3": "type",
+            "4": "function",
+            "5": "keyword",
+            "6": "constant",
+        },
+        "diff": {"added": "added", "removed": "removed"},
+        "thresholds": families[0].get("thresholds", {}),
+        "dimRoles": ["comment"],
+        "flavors": flavors,
+        "outputName": "Consensus Daltonized OLED",
+        "outputDescription": "The code roles where the source families meet in the middle, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
+        "outputProvenance": 'tools/terminal_palette_family.py consensus, then build; anchor merge, identity level and distance under "anchor".',
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    sub = parser.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("consensus")
+    c.add_argument("--family", type=Path, nargs="+", required=True)
+    c.add_argument("--out", type=Path, required=True)
+    a = sub.add_parser("anchor")
+    a.add_argument("--family", type=Path, required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--family", type=Path, required=True)
+    b.add_argument("--base", type=Path, default=tp.SPEC_PATH)
+    b.add_argument("--out", type=Path)
+    b.add_argument("--seeds", type=int, nargs="+", default=list(range(8)))
+    b.add_argument("--iters", type=int, default=400)
+    args = parser.parse_args(argv)
+    if args.command == "consensus":
+        families = [json.loads(p.read_text(encoding="utf-8")) for p in args.family]
+        text = json.dumps(consensus(families), indent=2, ensure_ascii=False) + "\n"
+        args.out.write_text(text, encoding="utf-8")
+        return 0
+    family = json.loads(args.family.read_text(encoding="utf-8"))
+    if args.command == "anchor":
+        for name, (lightness, chroma, hue) in anchor(family).items():
+            print(
+                f"{name:<10} L {lightness:.3f} C {chroma:.3f} h {math.degrees(hue) % 360:6.1f}"
+            )
+        return 0
+    spec = build(family, tp.load_spec(args.base), args.seeds, args.iters)
+    text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

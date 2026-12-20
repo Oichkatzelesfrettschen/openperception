@@ -1,0 +1,34 @@
+{
+  "name": "Consensus Daltonized OLED",
+  "foreground": "#dee7e1",
+  "roles": {
+    "keyword": {
+      "color": "#6e98ff",
+      "bold": true
+    },
+    "type": {
+      "color": "#2aff03",
+      "italic": true
+    },
+    "function": {
+      "color": "#8cc60e"
+    },
+    "string": {
+      "color": "#e5c196"
+    },
+    "number": {
+      "color": "#b09769"
+    },
+    "constant": {
+      "color": "#f785ba",
+      "italic": true
+    },
+    "comment": {
+      "color": "#717a96",
+      "italic": true
+    },
+    "plain": {
+      "color": "#dee7e1"
+    }
+  }
+}

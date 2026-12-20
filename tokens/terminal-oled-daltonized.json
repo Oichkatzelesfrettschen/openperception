@@ -1,0 +1,117 @@
+{
+  "name": "OpenPerception OLED Daltonized",
+  "schemaVersion": 1,
+  "description": "Terminal palette for a pure-black (OLED) background whose code roles stay separable under simulated protan, deutan and tritan dichromacy and anomalous trichromacy (Machado 2009 at severities 0.1 to 1.0, Brettel 1997, Viénot 1999), with text contrast held under simulation.",
+  "background": "#000000",
+  "foreground": "#b0c3c2",
+  "ansi": [
+    "#000000",
+    "#ed8b4b",
+    "#dfeea0",
+    "#fabf00",
+    "#6773b6",
+    "#a792b1",
+    "#6efdff",
+    "#b0c3c2",
+    "#747870",
+    "#fca672",
+    "#e3f0ae",
+    "#ffdb8c",
+    "#48b1ff",
+    "#bba9c4",
+    "#8bfdfe",
+    "#e8e8e8"
+  ],
+  "codeRoles": {
+    "keyword": {
+      "color": "#48b1ff",
+      "bold": true
+    },
+    "type": {
+      "color": "#6efdff"
+    },
+    "function": {
+      "color": "#fabf00"
+    },
+    "string": {
+      "color": "#ed8b4b"
+    },
+    "number": {
+      "color": "#a792b1"
+    },
+    "constant": {
+      "color": "#dfeea0"
+    },
+    "comment": {
+      "color": "#747870",
+      "italic": true
+    },
+    "plain": {
+      "color": "#b0c3c2"
+    }
+  },
+  "claudeAnsiRoles": {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8
+  },
+  "diff": {
+    "diffAdded": "#030e76",
+    "diffAddedDimmed": "#010858",
+    "diffAddedWord": "#04138e",
+    "diffRemoved": "#4c080b",
+    "diffRemovedDimmed": "#380406",
+    "diffRemovedWord": "#5d0b0f"
+  },
+  "claudeUi": {
+    "claude": "#bd93f9",
+    "inactive": "#7b86b8",
+    "subtle": "#343746",
+    "suggestion": "#8be9fd",
+    "permission": "#bd93f9",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#12131a",
+    "userMessageBackgroundHover": "#1c1e29",
+    "bashMessageBackgroundColor": "#161018",
+    "memoryBackgroundColor": "#10181a",
+    "selectionBg": "#44475a",
+    "composerSidebarBackground": "#08080c",
+    "success": "#56B4E9",
+    "error": "#D55E00",
+    "warning": "#F0E442",
+    "rate_limit_fill": "#56B4E9",
+    "rate_limit_empty": "#343746",
+    "briefLabelYou": "#8be9fd",
+    "briefLabelClaude": "#bd93f9"
+  },
+  "thresholds": {
+    "minCvdDistance": 0.1,
+    "minTextContrast": 7,
+    "minDimContrast": 4.5,
+    "maxContrast": 18,
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "simulation": {
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
+    "severity": 1,
+    "deficiencies": [
+      "protan",
+      "deutan",
+      "tritan"
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
+  },
+  "provenance": "Code roles and ANSI blue from an exploratory OKLCH hill climb (seed 11, 120000 steps from the earlier palette, then 60000 steps from that result with a 1 percent contrast margin) that maximized the worst Oklab separation over normal vision, Machado 2009 at severities 0.1 to 1.0, Viénot 1999 and Brettel 1997 at severities 0.5 and 1.0, under the contrast floors in thresholds held for normal and simulated vision. tools/terminal_palette_search.py roles implements that objective and starts from the current spec. Bright ANSI slots raise Oklab lightness by up to 0.07 at 85 percent chroma under the glare cap; slot 12 carries the keyword color. Diff backgrounds from tools/terminal_palette_search.py diff, which reproduces them. tools/terminal_palette_sweep.py measures every model and severity, and a test holds the result to the floors. The earlier palette, searched under Machado 2009 at severity 1.0 alone, failed Brettel 1997 tritan at 0.092 (docs/terminal-palette-cvd-falsification.md)."
+}

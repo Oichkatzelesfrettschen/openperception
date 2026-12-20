@@ -1,0 +1,332 @@
+{
+  "name": "Dracula Daltonized OLED",
+  "schemaVersion": 1,
+  "description": "Dracula syntax roles moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
+  "background": "#000000",
+  "foreground": "#cfebee",
+  "ansi": [
+    "#000000",
+    "#f54f52",
+    "#95c406",
+    "#e4c895",
+    "#7a93ff",
+    "#ff82bb",
+    "#3dc9fe",
+    "#cfebee",
+    "#6575a7",
+    "#ff7773",
+    "#afd859",
+    "#f7e0b4",
+    "#ff82bb",
+    "#ffabce",
+    "#8ddcff",
+    "#e4e4e4"
+  ],
+  "codeRoles": {
+    "keyword": {
+      "color": "#ff82bb",
+      "bold": true
+    },
+    "type": {
+      "color": "#3dc9fe",
+      "italic": true
+    },
+    "function": {
+      "color": "#95c406"
+    },
+    "string": {
+      "color": "#e4c895"
+    },
+    "number": {
+      "color": "#ba946c"
+    },
+    "constant": {
+      "color": "#7a93ff",
+      "italic": true
+    },
+    "comment": {
+      "color": "#6575a7",
+      "italic": true
+    },
+    "plain": {
+      "color": "#cfebee"
+    }
+  },
+  "claudeAnsiRoles": {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8
+  },
+  "diff": {
+    "diffAdded": "#082845",
+    "diffRemoved": "#401a08",
+    "diffAddedDimmed": "#06193b",
+    "diffRemovedDimmed": "#360704",
+    "diffAddedWord": "#36215f",
+    "diffRemovedWord": "#571325"
+  },
+  "claudeUi": {
+    "claude": "#bd93f9",
+    "inactive": "#7b86b8",
+    "subtle": "#343746",
+    "suggestion": "#8be9fd",
+    "permission": "#bd93f9",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#12131a",
+    "userMessageBackgroundHover": "#1c1e29",
+    "bashMessageBackgroundColor": "#161018",
+    "memoryBackgroundColor": "#10181a",
+    "selectionBg": "#44475a",
+    "composerSidebarBackground": "#08080c",
+    "success": "#56B4E9",
+    "error": "#D55E00",
+    "warning": "#F0E442",
+    "rate_limit_fill": "#56B4E9",
+    "rate_limit_empty": "#343746",
+    "briefLabelYou": "#8be9fd",
+    "briefLabelClaude": "#bd93f9"
+  },
+  "thresholds": {
+    "minCvdDistance": 0.1,
+    "minTextContrast": 7,
+    "minDimContrast": 4.5,
+    "maxContrast": 18,
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3,
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "simulation": {
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
+    "severity": 1,
+    "deficiencies": [
+      "protan",
+      "deutan",
+      "tritan"
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
+  },
+  "anchor": {
+    "family": "Dracula",
+    "merge": "mean Oklab lightness and chroma of the dark flavors, chroma-weighted circular mean hue",
+    "weights": {
+      "lightness": 1.0,
+      "chroma": 2.0,
+      "hue": 4.0
+    },
+    "hueBand": 30.0,
+    "chromaCeiling": [
+      1.5,
+      0.04
+    ],
+    "chromaFloor": "chroma",
+    "bandsTried": [
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.10317
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05812
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05812
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05812
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0234
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0209
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.10317
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05812
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.02306
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0209
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.00485
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": 0.00051
+      }
+    ],
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
+    "start": 6,
+    "maxIterations": 400,
+    "distance": 0.1596,
+    "roles": {
+      "keyword": {
+        "source": "pink",
+        "anchor": "#ff79c6",
+        "anchorLch": [
+          0.75461,
+          0.18307,
+          346.812
+        ],
+        "deltaEOk": 0.0284
+      },
+      "type": {
+        "source": "cyan",
+        "anchor": "#8be9fd",
+        "anchorLch": [
+          0.88263,
+          0.09338,
+          212.846
+        ],
+        "deltaEOk": 0.1115
+      },
+      "function": {
+        "source": "green",
+        "anchor": "#50fa7b",
+        "anchorLch": [
+          0.871,
+          0.21952,
+          148.025
+        ],
+        "deltaEOk": 0.1415
+      },
+      "string": {
+        "source": "yellow",
+        "anchor": "#f1fa8c",
+        "anchorLch": [
+          0.95534,
+          0.13425,
+          112.757
+        ],
+        "deltaEOk": 0.1368
+      },
+      "number": {
+        "source": "orange",
+        "anchor": "#ffb86c",
+        "anchorLch": [
+          0.83393,
+          0.12413,
+          66.558
+        ],
+        "deltaEOk": 0.1512
+      },
+      "constant": {
+        "source": "purple",
+        "anchor": "#bd93f9",
+        "anchorLch": [
+          0.74202,
+          0.14855,
+          301.883
+        ],
+        "deltaEOk": 0.0947
+      },
+      "comment": {
+        "source": "comment",
+        "anchor": "#6272a4",
+        "anchorLch": [
+          0.55981,
+          0.08027,
+          270.086
+        ],
+        "deltaEOk": 0.0102
+      },
+      "plain": {
+        "source": "foreground",
+        "anchor": "#f8f8f2",
+        "anchorLch": [
+          0.97748,
+          0.00791,
+          106.545
+        ],
+        "deltaEOk": 0.0651
+      }
+    }
+  },
+  "provenance": "tools/terminal_palette_family.py build --family tokens/upstream/dracula.json; anchor merge, seed and distance under \"anchor\"."
+}

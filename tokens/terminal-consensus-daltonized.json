@@ -1,0 +1,503 @@
+{
+  "name": "Consensus Daltonized OLED",
+  "schemaVersion": 1,
+  "description": "The code roles where the source families meet in the middle, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
+  "background": "#000000",
+  "foreground": "#dee7e1",
+  "ansi": [
+    "#000000",
+    "#e26551",
+    "#e5c196",
+    "#2aff03",
+    "#8cc60e",
+    "#6e98ff",
+    "#f785ba",
+    "#dee7e1",
+    "#717a96",
+    "#ef8370",
+    "#f8d9b4",
+    "#a6ff9b",
+    "#6e98ff",
+    "#8fb1ff",
+    "#ffa8ce",
+    "#e4e4e4"
+  ],
+  "codeRoles": {
+    "keyword": {
+      "color": "#6e98ff",
+      "bold": true
+    },
+    "type": {
+      "color": "#2aff03",
+      "italic": true
+    },
+    "function": {
+      "color": "#8cc60e"
+    },
+    "string": {
+      "color": "#e5c196"
+    },
+    "number": {
+      "color": "#b09769"
+    },
+    "constant": {
+      "color": "#f785ba",
+      "italic": true
+    },
+    "comment": {
+      "color": "#717a96",
+      "italic": true
+    },
+    "plain": {
+      "color": "#dee7e1"
+    }
+  },
+  "claudeAnsiRoles": {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8
+  },
+  "diff": {
+    "diffAdded": "#082845",
+    "diffRemoved": "#401a08",
+    "diffAddedDimmed": "#06193b",
+    "diffRemovedDimmed": "#360704",
+    "diffAddedWord": "#12334c",
+    "diffRemovedWord": "#49260b"
+  },
+  "claudeUi": {
+    "claude": "#bd93f9",
+    "inactive": "#7b86b8",
+    "subtle": "#343746",
+    "suggestion": "#8be9fd",
+    "permission": "#bd93f9",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#12131a",
+    "userMessageBackgroundHover": "#1c1e29",
+    "bashMessageBackgroundColor": "#161018",
+    "memoryBackgroundColor": "#10181a",
+    "selectionBg": "#44475a",
+    "composerSidebarBackground": "#08080c",
+    "success": "#56B4E9",
+    "error": "#D55E00",
+    "warning": "#F0E442",
+    "rate_limit_fill": "#56B4E9",
+    "rate_limit_empty": "#343746",
+    "briefLabelYou": "#8be9fd",
+    "briefLabelClaude": "#bd93f9"
+  },
+  "thresholds": {
+    "minCvdDistance": 0.1,
+    "minTextContrast": 7,
+    "minDimContrast": 4.5,
+    "maxContrast": 18,
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3,
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "simulation": {
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
+    "severity": 1,
+    "deficiencies": [
+      "protan",
+      "deutan",
+      "tritan"
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
+  },
+  "anchor": {
+    "family": "Consensus of Dracula, Catppuccin, OpenPerception OLED",
+    "merge": "mean Oklab lightness and chroma of the dark flavors, chroma-weighted circular mean hue",
+    "weights": {
+      "lightness": 1.0,
+      "chroma": 2.0,
+      "hue": 4.0
+    },
+    "hueBand": 45.0,
+    "chromaCeiling": [
+      4.0,
+      0.2
+    ],
+    "chromaFloor": "radial",
+    "bandsTried": [
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05428
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05428
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05219
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05219
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.02835
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.02835
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.04994
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.01652
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.01652
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.02993
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.02626
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.04994
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.01214
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.00809
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.00563
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -1e-05
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": 0.00938
+      }
+    ],
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
+    "start": 7,
+    "maxIterations": 400,
+    "distance": 0.21886,
+    "roles": {
+      "keyword": {
+        "source": "keyword",
+        "anchor": "#ca95ef",
+        "anchorLch": [
+          0.75393,
+          0.13723,
+          310.523
+        ],
+        "deltaEOk": 0.1275
+      },
+      "type": {
+        "source": "type",
+        "anchor": "#92f1e1",
+        "anchorLch": [
+          0.8941,
+          0.09316,
+          181.955
+        ],
+        "deltaEOk": 0.2291
+      },
+      "function": {
+        "source": "function",
+        "anchor": "#7bde8d",
+        "anchorLch": [
+          0.8193,
+          0.14635,
+          148.322
+        ],
+        "deltaEOk": 0.0987
+      },
+      "string": {
+        "source": "string",
+        "anchor": "#d8ce6f",
+        "anchorLch": [
+          0.83973,
+          0.11727,
+          102.883
+        ],
+        "deltaEOk": 0.0691
+      },
+      "number": {
+        "source": "number",
+        "anchor": "#e8a383",
+        "anchorLch": [
+          0.77387,
+          0.09358,
+          45.942
+        ],
+        "deltaEOk": 0.1031
+      },
+      "constant": {
+        "source": "constant",
+        "anchor": "#fd9ac1",
+        "anchorLch": [
+          0.79909,
+          0.12539,
+          355.335
+        ],
+        "deltaEOk": 0.0486
+      },
+      "comment": {
+        "source": "comment",
+        "anchor": "#76819e",
+        "anchorLch": [
+          0.60569,
+          0.04553,
+          267.692
+        ],
+        "deltaEOk": 0.0226
+      },
+      "plain": {
+        "source": "plain",
+        "anchor": "#ccdbe9",
+        "anchorLch": [
+          0.88358,
+          0.0256,
+          246.623
+        ],
+        "deltaEOk": 0.0449
+      }
+    }
+  },
+  "provenance": "tools/terminal_palette_family.py consensus, then build; anchor merge, identity level and distance under \"anchor\"."
+}

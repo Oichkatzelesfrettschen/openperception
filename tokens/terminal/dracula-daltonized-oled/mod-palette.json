@@ -1,0 +1,34 @@
+{
+  "name": "Dracula Daltonized OLED",
+  "foreground": "#cfebee",
+  "roles": {
+    "keyword": {
+      "color": "#ff82bb",
+      "bold": true
+    },
+    "type": {
+      "color": "#3dc9fe",
+      "italic": true
+    },
+    "function": {
+      "color": "#95c406"
+    },
+    "string": {
+      "color": "#e4c895"
+    },
+    "number": {
+      "color": "#ba946c"
+    },
+    "constant": {
+      "color": "#7a93ff",
+      "italic": true
+    },
+    "comment": {
+      "color": "#6575a7",
+      "italic": true
+    },
+    "plain": {
+      "color": "#cfebee"
+    }
+  }
+}

@@ -249,3 +249,20 @@ to external URLs.
   (T096 scope).
 - [x] T138 Commit the completed Phase 9 reconciliation and confirm all
   integrity checks pass on `main`.
+
+## Phase 10. Terminal Palettes
+
+- [x] T139 Build the OLED daltonized terminal palette and hold it to separation
+  and contrast floors under Machado 2009, Brettel 1997 and Viénot 1999
+  (`docs/terminal-palette-oled-daltonized.md`).
+- [x] T140 Port Dracula and Catppuccin to the terminal floors by
+  identity-constrained projection, with an achromat-style floor and a
+  consensus palette as a negative result (`docs/terminal-palette-families.md`).
+- [ ] T141 Decide the Catppuccin 30-degree near miss: accept a tolerance at the
+  build's identity check or keep 45 degrees (`docs/terminal-palette-families.md`,
+  "Results").
+- [ ] T142 Close the family-port open items: ANSI-only identity record, the
+  consensus red vote, a Make target for the family outputs, and the
+  unprobed conjectures (`docs/terminal-palette-families.md`, "Open items").
+- [ ] T143 Bring the adopted palette under the achromat-style floor, or adopt
+  the soft revision, which passes it.

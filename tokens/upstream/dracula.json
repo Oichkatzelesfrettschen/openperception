@@ -1,0 +1,149 @@
+{
+  "family": "Dracula",
+  "description": "The Dracula theme family merged into one file: the dark Dracula Classic flavor and the light Alucard Classic flavor, with the syntax role map of the Dracula specification.",
+  "sources": [
+    {
+      "repository": "dracula/cursor",
+      "commit": "21e4edd687bdd5f38e1607c69f19f30cbde22c36",
+      "path": "dev/src/classic.yml and dev/src/alucard.yml",
+      "license": "MIT",
+      "content": "Dracula Classic and Alucard Classic base and ANSI colors; the reference implementation the Dracula specification names"
+    },
+    {
+      "repository": "dracula/visual-studio-code",
+      "commit": "b50e62e320906d5f57a8bf05fd6ddf23b890d6dd",
+      "path": "src/dracula.yml",
+      "license": "MIT",
+      "content": "the same Dracula base and ANSI colors"
+    },
+    {
+      "repository": "dracula/draculatheme.com",
+      "commit": "00ee86fe46294646e7b17137c4982b6a835b3e18",
+      "path": "content/spec.mdx",
+      "license": "none stated",
+      "content": "which color each syntax role takes and which roles are italic; only that mapping is used, no text"
+    }
+  ],
+  "roles": {
+    "keyword": {
+      "color": "pink",
+      "bold": true
+    },
+    "type": {
+      "color": "cyan",
+      "italic": true
+    },
+    "function": {
+      "color": "green"
+    },
+    "string": {
+      "color": "yellow"
+    },
+    "number": {
+      "color": "orange"
+    },
+    "constant": {
+      "color": "purple",
+      "italic": true
+    },
+    "comment": {
+      "color": "comment",
+      "italic": true
+    },
+    "plain": {
+      "color": "foreground"
+    }
+  },
+  "roleNotes": "Keywords pink, types cyan, functions green, strings yellow, numbers orange, instance reserved words and constants purple italic, comments italic, per the specification. Keyword bold and type italic add the typographic channel that keeps same-colored-looking roles apart for achromats; the specification lists italic for type parameters and bold for sparing emphasis.",
+  "ansi": {
+    "1": "red",
+    "2": "green",
+    "3": "yellow",
+    "4": "purple",
+    "5": "pink",
+    "6": "cyan"
+  },
+  "diff": {
+    "added": "green",
+    "removed": "red"
+  },
+  "thresholds": {
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "flavors": {
+    "dracula": {
+      "dark": true,
+      "colors": {
+        "background": "#282a36",
+        "foreground": "#f8f8f2",
+        "selection": "#44475a",
+        "comment": "#6272a4",
+        "cyan": "#8be9fd",
+        "green": "#50fa7b",
+        "orange": "#ffb86c",
+        "pink": "#ff79c6",
+        "purple": "#bd93f9",
+        "red": "#ff5555",
+        "yellow": "#f1fa8c"
+      },
+      "ansi": [
+        "#21222c",
+        "#ff5555",
+        "#50fa7b",
+        "#f1fa8c",
+        "#bd93f9",
+        "#ff79c6",
+        "#8be9fd",
+        "#f8f8f2",
+        "#6272a4",
+        "#ff6e6e",
+        "#69ff94",
+        "#ffffa5",
+        "#d6acff",
+        "#ff92df",
+        "#a4ffff",
+        "#ffffff"
+      ]
+    },
+    "alucard": {
+      "dark": false,
+      "colors": {
+        "background": "#fffbeb",
+        "foreground": "#1f1f1f",
+        "selection": "#cfcfde",
+        "comment": "#6c664b",
+        "cyan": "#036a96",
+        "green": "#14710a",
+        "orange": "#a34d14",
+        "pink": "#a3144d",
+        "purple": "#644ac9",
+        "red": "#cb3a2a",
+        "yellow": "#846e15"
+      },
+      "ansi": [
+        "#fffbeb",
+        "#cb3a2a",
+        "#14710a",
+        "#846e15",
+        "#644ac9",
+        "#a3144d",
+        "#036a96",
+        "#1f1f1f",
+        "#6c664b",
+        "#d74c3d",
+        "#198d0c",
+        "#9e841a",
+        "#7862d0",
+        "#bf185a",
+        "#047fb4",
+        "#2c2b31"
+      ]
+    }
+  },
+  "outputName": "Dracula Daltonized OLED",
+  "outputDescription": "Dracula syntax roles moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
+  "outputProvenance": "tools/terminal_palette_family.py build --family tokens/upstream/dracula.json; anchor merge, seed and distance under \"anchor\"."
+}

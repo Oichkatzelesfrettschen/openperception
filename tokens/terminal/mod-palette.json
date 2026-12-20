@@ -1,0 +1,32 @@
+{
+  "name": "OpenPerception OLED Daltonized",
+  "foreground": "#b0c3c2",
+  "roles": {
+    "keyword": {
+      "color": "#48b1ff",
+      "bold": true
+    },
+    "type": {
+      "color": "#6efdff"
+    },
+    "function": {
+      "color": "#fabf00"
+    },
+    "string": {
+      "color": "#ed8b4b"
+    },
+    "number": {
+      "color": "#a792b1"
+    },
+    "constant": {
+      "color": "#dfeea0"
+    },
+    "comment": {
+      "color": "#747870",
+      "italic": true
+    },
+    "plain": {
+      "color": "#b0c3c2"
+    }
+  }
+}

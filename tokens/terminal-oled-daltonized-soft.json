@@ -1,0 +1,233 @@
+{
+  "name": "OpenPerception OLED Daltonized Soft",
+  "schemaVersion": 1,
+  "description": "The OpenPerception OLED daltonized hue layout with chroma held near 0.11 in Oklab, moved the least distance that meets the same floors: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
+  "background": "#000000",
+  "foreground": "#acbcb1",
+  "ansi": [
+    "#000000",
+    "#e5955a",
+    "#daefad",
+    "#f2c350",
+    "#6773b6",
+    "#9f94a9",
+    "#59e8fa",
+    "#acbcb1",
+    "#747870",
+    "#f4af7e",
+    "#dcedb6",
+    "#ffdc90",
+    "#5fb1f1",
+    "#b4aabd",
+    "#a4f4ff",
+    "#e4e4e4"
+  ],
+  "codeRoles": {
+    "keyword": {
+      "color": "#5fb1f1",
+      "bold": true
+    },
+    "type": {
+      "color": "#59e8fa",
+      "italic": true
+    },
+    "function": {
+      "color": "#f2c350"
+    },
+    "string": {
+      "color": "#e5955a"
+    },
+    "number": {
+      "color": "#9f94a9"
+    },
+    "constant": {
+      "color": "#daefad",
+      "italic": true
+    },
+    "comment": {
+      "color": "#747870",
+      "italic": true
+    },
+    "plain": {
+      "color": "#acbcb1"
+    }
+  },
+  "claudeAnsiRoles": {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8
+  },
+  "diff": {
+    "diffAdded": "#082845",
+    "diffRemoved": "#3d1d08",
+    "diffAddedDimmed": "#0a183b",
+    "diffRemovedDimmed": "#330c04",
+    "diffAddedWord": "#35225c",
+    "diffRemovedWord": "#58131f"
+  },
+  "claudeUi": {
+    "claude": "#bd93f9",
+    "inactive": "#7b86b8",
+    "subtle": "#343746",
+    "suggestion": "#8be9fd",
+    "permission": "#bd93f9",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#12131a",
+    "userMessageBackgroundHover": "#1c1e29",
+    "bashMessageBackgroundColor": "#161018",
+    "memoryBackgroundColor": "#10181a",
+    "selectionBg": "#44475a",
+    "composerSidebarBackground": "#08080c",
+    "success": "#56B4E9",
+    "error": "#D55E00",
+    "warning": "#F0E442",
+    "rate_limit_fill": "#56B4E9",
+    "rate_limit_empty": "#343746",
+    "briefLabelYou": "#8be9fd",
+    "briefLabelClaude": "#bd93f9"
+  },
+  "thresholds": {
+    "minCvdDistance": 0.1,
+    "minTextContrast": 7,
+    "minDimContrast": 4.5,
+    "maxContrast": 18,
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3,
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "simulation": {
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
+    "severity": 1,
+    "deficiencies": [
+      "protan",
+      "deutan",
+      "tritan"
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
+  },
+  "anchor": {
+    "family": "OpenPerception OLED",
+    "merge": "mean Oklab lightness and chroma of the dark flavors, chroma-weighted circular mean hue",
+    "weights": {
+      "lightness": 1.0,
+      "chroma": 2.0,
+      "hue": 4.0
+    },
+    "hueBand": 10.0,
+    "chromaCeiling": [
+      1.5,
+      0.04
+    ],
+    "chromaFloor": "radial",
+    "bandsTried": [
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0
+      }
+    ],
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
+    "start": 6,
+    "maxIterations": 400,
+    "distance": 0.01021,
+    "roles": {
+      "keyword": {
+        "source": "keyword",
+        "anchor": "#69b0e9",
+        "anchorLch": [
+          0.73384,
+          0.11,
+          244.502
+        ],
+        "deltaEOk": 0.0134
+      },
+      "type": {
+        "source": "type",
+        "anchor": "#80fbfc",
+        "anchorLch": [
+          0.91714,
+          0.11,
+          196.497
+        ],
+        "deltaEOk": 0.0619
+      },
+      "function": {
+        "source": "function",
+        "anchor": "#e9c471",
+        "anchorLch": [
+          0.83503,
+          0.11,
+          86.003
+        ],
+        "deltaEOk": 0.0302
+      },
+      "string": {
+        "source": "string",
+        "anchor": "#de9365",
+        "anchorLch": [
+          0.7297,
+          0.11,
+          51.764
+        ],
+        "deltaEOk": 0.0182
+      },
+      "number": {
+        "source": "number",
+        "anchor": "#a792b1",
+        "anchorLch": [
+          0.68885,
+          0.05055,
+          314.89
+        ],
+        "deltaEOk": 0.0192
+      },
+      "constant": {
+        "source": "constant",
+        "anchor": "#dfeea0",
+        "anchorLch": [
+          0.91983,
+          0.10106,
+          117.293
+        ],
+        "deltaEOk": 0.0151
+      },
+      "comment": {
+        "source": "comment",
+        "anchor": "#747870",
+        "anchorLch": [
+          0.56676,
+          0.01298,
+          128.718
+        ],
+        "deltaEOk": 0.0
+      },
+      "plain": {
+        "source": "plain",
+        "anchor": "#b0c3c2",
+        "anchorLch": [
+          0.80243,
+          0.02082,
+          192.904
+        ],
+        "deltaEOk": 0.0269
+      }
+    }
+  },
+  "provenance": "tools/terminal_palette_family.py build --family tokens/upstream/openperception-oled.json; anchor merge, seed and distance under \"anchor\"."
+}

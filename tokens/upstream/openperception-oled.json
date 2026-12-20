@@ -1,0 +1,81 @@
+{
+  "family": "OpenPerception OLED",
+  "description": "The adopted OpenPerception OLED daltonized palette as an anchor, with its chroma capped, for a lower-chroma revision of the same hue layout.",
+  "sources": [
+    {
+      "repository": "this repository",
+      "path": "tokens/terminal-oled-daltonized.json",
+      "content": "code roles, ANSI blue and diff colors"
+    }
+  ],
+  "roles": {
+    "keyword": {
+      "color": "keyword",
+      "bold": true
+    },
+    "type": {
+      "color": "type",
+      "italic": true
+    },
+    "function": {
+      "color": "function"
+    },
+    "string": {
+      "color": "string"
+    },
+    "number": {
+      "color": "number"
+    },
+    "constant": {
+      "color": "constant",
+      "italic": true
+    },
+    "comment": {
+      "color": "comment",
+      "italic": true
+    },
+    "plain": {
+      "color": "plain"
+    }
+  },
+  "ansi": {
+    "1": "string",
+    "2": "constant",
+    "3": "function",
+    "4": "blue",
+    "5": "number",
+    "6": "type"
+  },
+  "diff": {
+    "added": "diffAdded",
+    "removed": "diffRemoved"
+  },
+  "anchorChromaCap": 0.11,
+  "thresholds": {
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "flavors": {
+    "oled": {
+      "dark": true,
+      "colors": {
+        "keyword": "#48b1ff",
+        "type": "#6efdff",
+        "function": "#fabf00",
+        "string": "#ed8b4b",
+        "number": "#a792b1",
+        "constant": "#dfeea0",
+        "comment": "#747870",
+        "plain": "#b0c3c2",
+        "blue": "#6773b6",
+        "diffAdded": "#030e76",
+        "diffRemoved": "#4c080b"
+      }
+    }
+  },
+  "outputName": "OpenPerception OLED Daltonized Soft",
+  "outputDescription": "The OpenPerception OLED daltonized hue layout with chroma held near 0.11 in Oklab, moved the least distance that meets the same floors: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
+  "outputProvenance": "tools/terminal_palette_family.py build --family tokens/upstream/openperception-oled.json; anchor merge, seed and distance under \"anchor\"."
+}
