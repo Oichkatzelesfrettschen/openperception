@@ -88,23 +88,30 @@ SIBLING_PREFIX = "$" + SIBLING_ROOT_ENV
 def portable_path(path: Path | str) -> str:
     """Return a path as the manifests record it.
 
-    A path inside this checkout is relative to it, a path in a sibling checkout
-    starts with `$OPENPERCEPTION_SIBLING_ROOT/`, and any other path stays
-    absolute.
+    The path is made absolute against the current directory first. A path
+    inside this checkout, directly or through a symbolic link, is relative to
+    it; a path under the sibling root starts with `$OPENPERCEPTION_SIBLING_ROOT`;
+    any other path stays absolute.
     """
-    path = Path(path)
-    try:
-        return path.relative_to(REPO_ROOT).as_posix()
-    except ValueError:
-        pass
-    try:
-        return f"{SIBLING_PREFIX}/{path.relative_to(SIBLING_ROOT).as_posix()}"
-    except ValueError:
-        return str(path)
+    absolute = Path(os.path.normpath(Path(path).expanduser().absolute()))
+    candidates = (absolute, absolute.resolve())
+    for root, prefix in ((REPO_ROOT, None), (SIBLING_ROOT, SIBLING_PREFIX)):
+        for candidate in candidates:
+            for anchor in (root, root.resolve()):
+                try:
+                    rel = candidate.relative_to(anchor).as_posix()
+                except ValueError:
+                    continue
+                if prefix is None:
+                    return rel
+                return prefix if rel == "." else f"{prefix}/{rel}"
+    return str(absolute)
 
 
 def resolve_portable_path(value: str) -> Path:
     """Invert portable_path against the current checkout and sibling root."""
+    if value == SIBLING_PREFIX:
+        return SIBLING_ROOT
     if value.startswith(SIBLING_PREFIX + "/"):
         return SIBLING_ROOT / value[len(SIBLING_PREFIX) + 1 :]
     path = Path(value)

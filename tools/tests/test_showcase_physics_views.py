@@ -70,14 +70,14 @@ def test_build_showcase_physics_views_writes_expected_panels(
         "blackhole_lensing",
     ]
     for entry in manifest["views"]:
-        assert Path(entry["panel_texture"]).exists()
+        assert spv.resolve_portable_path(entry["panel_texture"]).exists()
     assert (tmp_path / spv.MANIFEST_NAME).exists()
     assert [entry["id"] for entry in animated["views"]] == [
         "gw_chirp",
         "neutrino_cooling",
     ]
     for entry in animated["views"]:
-        assert Path(entry["animation_path"]).exists()
+        assert spv.resolve_portable_path(entry["animation_path"]).exists()
     assert (tmp_path / "animated" / spv.ANIMATED_MANIFEST_NAME).exists()
 
 
@@ -88,8 +88,12 @@ PATH_KEYS = {
     "generated_dir",
     "panel_texture",
     "real_source_path",
+    "repo_stats_source",
+    "source",
     "source_path",
 }
+
+GENERATED_PREFIX = "artifacts/blender_showcase/generated"
 
 
 def _recorded_paths(node):
@@ -118,6 +122,17 @@ def test_portable_path_forms(monkeypatch, tmp_path) -> None:
     assert spv.portable_path(outside) == str(outside)
     for path in (inside, sibling, outside):
         assert spv.resolve_portable_path(spv.portable_path(path)) == path
+    assert spv.portable_path(tmp_path / "siblings") == "$OPENPERCEPTION_SIBLING_ROOT"
+    assert spv.resolve_portable_path("$OPENPERCEPTION_SIBLING_ROOT") == (
+        tmp_path / "siblings"
+    )
+    assert spv.portable_path(repo / "artifacts" / ".." / "tokens") == "tokens"
+    (repo / "artifacts").mkdir(parents=True)
+    monkeypatch.chdir(repo)
+    assert spv.portable_path(Path("artifacts/panel.png")) == "artifacts/panel.png"
+    link = tmp_path / "link"
+    link.symlink_to(repo)
+    assert spv.portable_path(link / "artifacts" / "panel.png") == "artifacts/panel.png"
 
 
 def test_committed_showcase_manifests_record_portable_paths() -> None:
@@ -133,6 +148,12 @@ def test_committed_showcase_manifests_record_portable_paths() -> None:
         for value in recorded:
             assert not Path(value).is_absolute(), (name, value)
             assert spv.portable_path(spv.resolve_portable_path(value)) == value
+            if value.startswith(spv.SIBLING_PREFIX + "/"):
+                sibling = value[len(spv.SIBLING_PREFIX) + 1 :].split("/")[0]
+                assert sibling in spv.SOURCE_ROOTS, (name, value)
+            elif not value.startswith(GENERATED_PREFIX):
+                # Panels under generated/ are build outputs the repository ignores.
+                assert (spv.REPO_ROOT / value).exists(), (name, value)
 
 
 def test_blender_loader_anchors_relative_paths_on_repo_root() -> None:
