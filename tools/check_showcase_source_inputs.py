@@ -6,7 +6,11 @@ from __future__ import annotations
 import argparse
 
 from check_report import emit_check_report
-from showcase_physics_views import validate_showcase_source_inputs
+from showcase_physics_views import (
+    SIBLING_ROOT_ENV,
+    absent_showcase_source_repos,
+    validate_showcase_source_inputs,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,7 +27,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    errors = validate_showcase_source_inputs()
+    skipped = [
+        f"{name} checkout absent at {root}; "
+        f"set {SIBLING_ROOT_ENV} to the directory that holds it"
+        for name, root in absent_showcase_source_repos().items()
+    ]
+    errors = validate_showcase_source_inputs(skip_absent_repos=True)
     return emit_check_report(
         check_id="showcase_source_inputs",
         display_name="Showcase source input check",
@@ -32,6 +41,7 @@ def main() -> int:
         json_output=args.json,
         task_refs=["T107", "T108"],
         issue_refs=["KI-005"],
+        skipped=skipped,
     )
 
 

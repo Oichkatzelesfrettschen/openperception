@@ -5,9 +5,9 @@ neurodivergence source cache.
 
 ## Source Set
 
-- [Neurodivergence source cache](/home/eirikr/Github/openperception/docs/external_sources/neurodivergence_source_cache.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
-- [Neurodivergence accessibility research report](/home/eirikr/Github/openperception/research/neurodivergence/NEURODIVERGENCE_COGNITIVE_ACCESSIBILITY_RESEARCH.md)
+- [Neurodivergence source cache](../../docs/external_sources/neurodivergence_source_cache.md)
+- [Paper corpus registry](../../docs/external_sources/paper_corpus_registry.md)
+- [Neurodivergence accessibility research report](NEURODIVERGENCE_COGNITIVE_ACCESSIBILITY_RESEARCH.md)
 
 ## 1. Yoo Et Al. (2024)
 

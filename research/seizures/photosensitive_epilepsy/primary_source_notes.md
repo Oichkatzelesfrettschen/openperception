@@ -5,9 +5,9 @@ photosensitive epilepsy source cache.
 
 ## Source Set
 
-- [Seizure source cache](/home/eirikr/Github/openperception/docs/external_sources/seizure_source_cache.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
-- [Comprehensive seizure research report](/home/eirikr/Github/openperception/research/seizures/photosensitive_epilepsy/COMPREHENSIVE_RESEARCH.md)
+- [Seizure source cache](../../../docs/external_sources/seizure_source_cache.md)
+- [Paper corpus registry](../../../docs/external_sources/paper_corpus_registry.md)
+- [Comprehensive seizure research report](COMPREHENSIVE_RESEARCH.md)
 
 ## 1. Fisher Et Al. (2022)
 

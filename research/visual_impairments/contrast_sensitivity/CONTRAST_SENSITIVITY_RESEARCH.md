@@ -5,7 +5,7 @@
 
 Primary source lane:
 
-- [Vision clinical source cache](/home/eirikr/Github/openperception/docs/external_sources/vision_clinical_source_cache.md)
+- [Vision clinical source cache](../../../docs/external_sources/vision_clinical_source_cache.md)
 
 ---
 

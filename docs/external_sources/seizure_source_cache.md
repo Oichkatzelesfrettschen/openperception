@@ -10,7 +10,7 @@ documentation.
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -31,6 +31,6 @@ contributors know where to find them and when to check for updates.
 
 ## Related Docs
 
-- [Seizure primary source notes](/home/eirikr/Github/openperception/research/seizures/photosensitive_epilepsy/primary_source_notes.md)
-- [Comprehensive seizure research report](/home/eirikr/Github/openperception/research/seizures/photosensitive_epilepsy/COMPREHENSIVE_RESEARCH.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Seizure primary source notes](../../research/seizures/photosensitive_epilepsy/primary_source_notes.md)
+- [Comprehensive seizure research report](../../research/seizures/photosensitive_epilepsy/COMPREHENSIVE_RESEARCH.md)
+- [Paper corpus registry](paper_corpus_registry.md)

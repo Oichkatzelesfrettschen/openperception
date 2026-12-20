@@ -11,7 +11,7 @@ duplicate tracking recorded in the paper corpus registry.
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -25,6 +25,6 @@ Machine-readable registry:
 
 ## Related Docs
 
-- [Neurodivergence primary source notes](/home/eirikr/Github/openperception/research/neurodivergence/primary_source_notes.md)
-- [Neurodivergence accessibility research report](/home/eirikr/Github/openperception/research/neurodivergence/NEURODIVERGENCE_COGNITIVE_ACCESSIBILITY_RESEARCH.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Neurodivergence primary source notes](../../research/neurodivergence/primary_source_notes.md)
+- [Neurodivergence accessibility research report](../../research/neurodivergence/NEURODIVERGENCE_COGNITIVE_ACCESSIBILITY_RESEARCH.md)
+- [Paper corpus registry](paper_corpus_registry.md)

@@ -5,9 +5,9 @@ monochromacy source cache.
 
 ## Source Set
 
-- [Vision clinical source cache](/home/eirikr/Github/openperception/docs/external_sources/vision_clinical_source_cache.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Vision clinical source cache](../../../docs/external_sources/vision_clinical_source_cache.md)
+- [Paper corpus registry](../../../docs/external_sources/paper_corpus_registry.md)
+- [CVD research report](../CVD_RESEARCH_REPORT.md)
 
 ## 1. Sechrest Et Al. (2023)
 

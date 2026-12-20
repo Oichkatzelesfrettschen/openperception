@@ -5,9 +5,9 @@ source cache.
 
 ## Source Set
 
-- [Vision clinical source cache](/home/eirikr/Github/openperception/docs/external_sources/vision_clinical_source_cache.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
-- [Nystagmus accessibility research report](/home/eirikr/Github/openperception/research/visual_impairments/nystagmus/NYSTAGMUS_ACCESSIBILITY_RESEARCH.md)
+- [Vision clinical source cache](../../../docs/external_sources/vision_clinical_source_cache.md)
+- [Paper corpus registry](../../../docs/external_sources/paper_corpus_registry.md)
+- [Nystagmus accessibility research report](NYSTAGMUS_ACCESSIBILITY_RESEARCH.md)
 
 ## 1. Gong And Hertle (2024)
 

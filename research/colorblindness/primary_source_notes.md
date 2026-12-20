@@ -5,9 +5,9 @@ source cache that now lives in `papers/downloads/color_vision/`.
 
 ## Source Set
 
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Color vision source cache](../../docs/external_sources/color_vision_source_cache.md)
+- [Paper corpus registry](../../docs/external_sources/paper_corpus_registry.md)
+- [CVD research report](CVD_RESEARCH_REPORT.md)
 
 ## 1. Zhu Et Al. (2024)
 
