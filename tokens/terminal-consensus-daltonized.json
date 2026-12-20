@@ -129,6 +129,7 @@
       4.0,
       0.2
     ],
+    "chromaFloor": "radial",
     "bandsTried": [
       {
         "hueBand": 10.0,
@@ -136,6 +137,16 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.11033
       },
       {
@@ -144,6 +155,16 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.11033
       },
       {
@@ -152,6 +173,16 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05428
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.05428
       },
       {
@@ -160,6 +191,16 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.11033
       },
       {
@@ -168,6 +209,16 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05219
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.05219
       },
       {
@@ -176,6 +227,16 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.02835
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.02835
       },
       {
@@ -184,6 +245,16 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.11033
       },
       {
@@ -192,7 +263,17 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.04994
       },
       {
         "hueBand": 30.0,
@@ -200,6 +281,16 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.01652
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.01652
       },
       {
@@ -208,7 +299,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.02993
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.02626
       },
       {
         "hueBand": 20.0,
@@ -216,7 +317,17 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.04994
       },
       {
         "hueBand": 30.0,
@@ -224,6 +335,16 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.0105
       },
       {
@@ -232,7 +353,17 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.01214
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.00809
       },
       {
         "hueBand": 30.0,
@@ -240,6 +371,16 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.0105
       },
       {
@@ -248,7 +389,17 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.00563
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -1e-05
       },
       {
         "hueBand": 45.0,
@@ -256,10 +407,11 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
         "worstConstraint": 0.00938
       }
     ],
-    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
     "start": 7,
     "maxIterations": 400,

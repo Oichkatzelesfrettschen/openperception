@@ -23,12 +23,12 @@
     "rate_limit_empty": "#343746",
     "briefLabelYou": "#8be9fd",
     "briefLabelClaude": "#bd93f9",
-    "text": "#cfebea",
+    "text": "#cfebee",
     "diffAdded": "#082845",
     "diffRemoved": "#401a08",
     "diffAddedDimmed": "#06193b",
     "diffRemovedDimmed": "#360704",
-    "diffAddedWord": "#342654",
-    "diffRemovedWord": "#581414"
+    "diffAddedWord": "#36215f",
+    "diffRemovedWord": "#571325"
   }
 }

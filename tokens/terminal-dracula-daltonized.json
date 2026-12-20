@@ -3,53 +3,53 @@
   "schemaVersion": 1,
   "description": "Dracula syntax roles moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
   "background": "#000000",
-  "foreground": "#cfebea",
+  "foreground": "#cfebee",
   "ansi": [
     "#000000",
-    "#f54b4c",
-    "#9bc372",
-    "#f5d301",
-    "#7595ff",
-    "#e885b8",
-    "#62d2ff",
-    "#cfebea",
-    "#6676a7",
-    "#ff746e",
-    "#b5d793",
-    "#ffe56a",
-    "#e885b8",
-    "#f7a1cc",
-    "#a7e4ff",
+    "#f54f52",
+    "#95c406",
+    "#e4c895",
+    "#7a93ff",
+    "#ff82bb",
+    "#3dc9fe",
+    "#cfebee",
+    "#6575a7",
+    "#ff7773",
+    "#afd859",
+    "#f7e0b4",
+    "#ff82bb",
+    "#ffabce",
+    "#8ddcff",
     "#e4e4e4"
   ],
   "codeRoles": {
     "keyword": {
-      "color": "#e885b8",
+      "color": "#ff82bb",
       "bold": true
     },
     "type": {
-      "color": "#62d2ff",
+      "color": "#3dc9fe",
       "italic": true
     },
     "function": {
-      "color": "#9bc372"
+      "color": "#95c406"
     },
     "string": {
-      "color": "#f5d301"
+      "color": "#e4c895"
     },
     "number": {
-      "color": "#9a9e12"
+      "color": "#ba946c"
     },
     "constant": {
-      "color": "#7595ff",
+      "color": "#7a93ff",
       "italic": true
     },
     "comment": {
-      "color": "#6676a7",
+      "color": "#6575a7",
       "italic": true
     },
     "plain": {
-      "color": "#cfebea"
+      "color": "#cfebee"
     }
   },
   "claudeAnsiRoles": {
@@ -65,8 +65,8 @@
     "diffRemoved": "#401a08",
     "diffAddedDimmed": "#06193b",
     "diffRemovedDimmed": "#360704",
-    "diffAddedWord": "#342654",
-    "diffRemovedWord": "#581414"
+    "diffAddedWord": "#36215f",
+    "diffRemovedWord": "#571325"
   },
   "claudeUi": {
     "claude": "#bd93f9",
@@ -124,11 +124,12 @@
       "chroma": 2.0,
       "hue": 4.0
     },
-    "hueBand": 45.0,
+    "hueBand": 30.0,
     "chromaCeiling": [
       1.5,
       0.04
     ],
+    "chromaFloor": "chroma",
     "bandsTried": [
       {
         "hueBand": 10.0,
@@ -136,7 +137,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.10317
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05812
       },
       {
         "hueBand": 10.0,
@@ -144,6 +155,16 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.05812
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.05812
       },
       {
@@ -152,70 +173,78 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.0234
       },
       {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0209
+      },
+      {
         "hueBand": 10.0,
         "chromaCeiling": [
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.10317
       },
       {
-        "hueBand": 20.0,
-        "chromaCeiling": [
-          2.0,
-          0.06
-        ],
-        "worstConstraint": -0.02306
-      },
-      {
-        "hueBand": 30.0,
-        "chromaCeiling": [
-          1.5,
-          0.04
-        ],
-        "worstConstraint": -0.00485
-      },
-      {
         "hueBand": 10.0,
-        "chromaCeiling": [
-          4.0,
-          0.2
-        ],
-        "worstConstraint": -0.10318
-      },
-      {
-        "hueBand": 20.0,
         "chromaCeiling": [
           2.5,
           0.08
         ],
-        "worstConstraint": -0.02306
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05812
       },
       {
-        "hueBand": 30.0,
+        "hueBand": 20.0,
         "chromaCeiling": [
           2.0,
           0.06
         ],
-        "worstConstraint": -0.00483
+        "chromaFloor": "radial",
+        "worstConstraint": -0.02306
       },
       {
-        "hueBand": 45.0,
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0209
+      },
+      {
+        "hueBand": 30.0,
         "chromaCeiling": [
           1.5,
           0.04
         ],
-        "worstConstraint": 0.00781
+        "chromaFloor": "radial",
+        "worstConstraint": -0.00485
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": 0.00051
       }
     ],
-    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
-    "start": 4,
+    "start": 6,
     "maxIterations": 400,
-    "distance": 0.17983,
+    "distance": 0.1596,
     "roles": {
       "keyword": {
         "source": "pink",
@@ -225,7 +254,7 @@
           0.18307,
           346.812
         ],
-        "deltaEOk": 0.0513
+        "deltaEOk": 0.0284
       },
       "type": {
         "source": "cyan",
@@ -235,7 +264,7 @@
           0.09338,
           212.846
         ],
-        "deltaEOk": 0.0765
+        "deltaEOk": 0.1115
       },
       "function": {
         "source": "green",
@@ -245,7 +274,7 @@
           0.21952,
           148.025
         ],
-        "deltaEOk": 0.1531
+        "deltaEOk": 0.1415
       },
       "string": {
         "source": "yellow",
@@ -255,7 +284,7 @@
           0.13425,
           112.757
         ],
-        "deltaEOk": 0.1056
+        "deltaEOk": 0.1368
       },
       "number": {
         "source": "orange",
@@ -265,7 +294,7 @@
           0.12413,
           66.558
         ],
-        "deltaEOk": 0.1912
+        "deltaEOk": 0.1512
       },
       "constant": {
         "source": "purple",
@@ -275,7 +304,7 @@
           0.14855,
           301.883
         ],
-        "deltaEOk": 0.0995
+        "deltaEOk": 0.0947
       },
       "comment": {
         "source": "comment",
@@ -285,7 +314,7 @@
           0.08027,
           270.086
         ],
-        "deltaEOk": 0.0132
+        "deltaEOk": 0.0102
       },
       "plain": {
         "source": "foreground",
@@ -295,7 +324,7 @@
           0.00791,
           106.545
         ],
-        "deltaEOk": 0.0654
+        "deltaEOk": 0.0651
       }
     }
   },

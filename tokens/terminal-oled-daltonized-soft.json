@@ -129,6 +129,7 @@
       1.5,
       0.04
     ],
+    "chromaFloor": "radial",
     "bandsTried": [
       {
         "hueBand": 10.0,
@@ -136,10 +137,11 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.0
       }
     ],
-    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
     "start": 6,
     "maxIterations": 400,

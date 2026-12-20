@@ -129,6 +129,7 @@
       2.5,
       0.08
     ],
+    "chromaFloor": "radial",
     "bandsTried": [
       {
         "hueBand": 10.0,
@@ -136,7 +137,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.07645
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0762
       },
       {
         "hueBand": 10.0,
@@ -144,7 +155,17 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.09355
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.09259
       },
       {
         "hueBand": 20.0,
@@ -152,7 +173,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.07945
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.0785
       },
       {
         "hueBand": 10.0,
@@ -160,7 +191,17 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.09353
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.09256
       },
       {
         "hueBand": 20.0,
@@ -168,7 +209,17 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.06916
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05678
       },
       {
         "hueBand": 30.0,
@@ -176,7 +227,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.05977
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.06293
       },
       {
         "hueBand": 10.0,
@@ -184,7 +245,17 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.09353
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.09256
       },
       {
         "hueBand": 20.0,
@@ -192,7 +263,17 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.0412
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.06824
       },
       {
         "hueBand": 30.0,
@@ -200,7 +281,17 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.03148
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.04428
       },
       {
         "hueBand": 45.0,
@@ -208,7 +299,17 @@
           1.5,
           0.04
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.07405
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.07561
       },
       {
         "hueBand": 20.0,
@@ -216,6 +317,16 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
+        "worstConstraint": -0.04097
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
         "worstConstraint": -0.04097
       },
       {
@@ -224,7 +335,17 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.00778
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05552
       },
       {
         "hueBand": 45.0,
@@ -232,7 +353,17 @@
           2.0,
           0.06
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.02655
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.03406
       },
       {
         "hueBand": 30.0,
@@ -240,7 +371,17 @@
           4.0,
           0.2
         ],
+        "chromaFloor": "radial",
         "worstConstraint": -0.00546
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "chromaFloor": "chroma",
+        "worstConstraint": -0.05552
       },
       {
         "hueBand": 45.0,
@@ -248,10 +389,11 @@
           2.5,
           0.08
         ],
+        "chromaFloor": "radial",
         "worstConstraint": 0.00488
       }
     ],
-    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, the floor on the component along the anchor hue (radial) or on the full chroma (chroma), as chromaFloor records; max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
     "start": 2,
     "maxIterations": 400,
