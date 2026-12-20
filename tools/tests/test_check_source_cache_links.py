@@ -111,3 +111,47 @@ def test_validate_source_cache_links_rejects_missing_backlink(tmp_path: Path) ->
     errors = validate_source_cache_links(tmp_path)
 
     assert any("must link back to its source-cache doc" in error for error in errors)
+
+
+def test_validate_source_cache_links_accepts_relative_links(tmp_path: Path) -> None:
+    source_cache = tmp_path / "docs" / "external_sources" / "topic_source_cache.md"
+    report = tmp_path / "research" / "topic" / "REPORT.md"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(
+        "# report\n\n- [Cache](../../docs/external_sources/topic_source_cache.md)\n",
+        encoding="utf-8",
+    )
+    write_source_cache(
+        source_cache,
+        "# Topic Source Cache\n\n- [Report](../../research/topic/REPORT.md#scope)\n",
+    )
+
+    assert validate_source_cache_links(tmp_path) == []
+
+
+def test_validate_source_cache_links_rejects_missing_relative_target(
+    tmp_path: Path,
+) -> None:
+    write_source_cache(
+        tmp_path / "docs" / "external_sources" / "topic_source_cache.md",
+        "# Topic Source Cache\n\n- [Missing](../../research/topic/REPORT.md)\n",
+    )
+
+    errors = validate_source_cache_links(tmp_path)
+
+    assert any("links to missing repo path" in error for error in errors)
+
+
+def test_validate_source_cache_links_skips_external_urls(tmp_path: Path) -> None:
+    write_source_cache(
+        tmp_path / "docs" / "external_sources" / "topic_source_cache.md",
+        "# Topic Source Cache\n\n- [Paper](https://doi.org/10.1000/x)\n",
+    )
+
+    errors = validate_source_cache_links(tmp_path)
+
+    assert not any("links to missing repo path" in error for error in errors)
+    assert any(
+        "must link to at least one research-facing repo doc" in error
+        for error in errors
+    )

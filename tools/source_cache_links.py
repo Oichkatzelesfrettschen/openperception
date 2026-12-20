@@ -11,7 +11,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_CACHE_SUFFIX = "_source_cache.md"
-MARKDOWN_LINK_PATTERN = re.compile(r"\[[^\]]+\]\((/[^)]+)\)")
+MARKDOWN_LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
+EXTERNAL_LINK_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 QUALIFYING_RESEARCH_PREFIXES = ("research/", "papers/")
 
 
@@ -43,12 +44,25 @@ def _tracked_source_cache_paths(repo_root: Path) -> list[Path]:
 
 
 def _extract_repo_local_link_targets(doc_path: Path, repo_root: Path) -> list[str]:
+    """Return repository-relative targets of the doc's local Markdown links.
+
+    A relative link resolves against the linking doc's directory, as a
+    Markdown renderer resolves it; an absolute link counts only when it lies
+    under the repository root. External URLs, in-page anchors and targets
+    outside the repository are skipped.
+    """
     text = doc_path.read_text(encoding="utf-8")
+    root = repo_root.resolve()
     targets: list[str] = []
-    for absolute_path in MARKDOWN_LINK_PATTERN.findall(text):
-        candidate = Path(absolute_path)
+    for raw_target in MARKDOWN_LINK_PATTERN.findall(text):
+        link = raw_target.split("#", 1)[0]
+        if not link or EXTERNAL_LINK_PATTERN.match(link):
+            continue
+        candidate = Path(link)
+        if not candidate.is_absolute():
+            candidate = doc_path.parent / candidate
         try:
-            rel_path = candidate.relative_to(repo_root)
+            rel_path = candidate.resolve().relative_to(root)
         except ValueError:
             continue
         targets.append(rel_path.as_posix())
