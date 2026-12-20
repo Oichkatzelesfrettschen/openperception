@@ -181,3 +181,68 @@ version targets (T018, T019).
   `mono/viz.categorical[0-1]` contrast is now 6.99:1 (was 2.13:1). GATE-003
   `mono/primary-vs-accent` Oklab distance is now 0.341 (was 0.178). Both
   gates PASS. `make validate` confirmed clean.
+
+## KI-009 GATE-003 Compared Token Variants Without Simulation
+
+- class: implementation gap
+- status: resolved
+- opened: 2026-12-19
+- resolved: 2026-12-19
+- affected files: `tools/validators/cvd.py`, `tokens/color-tokens.json`
+  (protan variant), `specs/VALIDATORS_FRAMEWORK.md`
+- problem: the GATE-003 spec calls for CIEDE2000 between Brettel 1997
+  simulated colors (10 for protan and deutan, 8 for tritan), and the gate
+  computed Oklab distance between the unsimulated variant colors. The protan
+  variant's primaryStrong #2E2AA1 against accentStrong #B12179 passed at
+  Oklab 0.265 unsimulated and measured CIEDE2000 8.9 under Brettel protan.
+- resolution: the gate adds a Brettel 1997 CIEDE2000 check per pair for each
+  CVD variant under its own deficiency, and the protan accentStrong moves to
+  #BF3185 (OKLCH lightness +0.04, same hue): 11.0 under Brettel protan and
+  5.26:1 on white. `tools/tests/test_gate003_simulation.py` keeps the
+  previous accent as the known-bad input.
+
+## KI-010 Default Variant Collapses Primary And Accent Under Protan Simulation
+
+- class: design gap
+- status: open
+- opened: 2026-12-19
+- owner: unassigned (requires token design judgment)
+- affected files: `tokens/color-tokens.json` (default variant)
+- problem: under Brettel 1997 protan, the default variant's primaryStrong
+  #3730A3 and accentStrong #B91C9C measure CIEDE2000 7.1 (Oklab 0.054 under
+  Machado 2009 protan). GATE-003 judges each CVD variant under its own
+  deficiency, and it does not simulate the default variant.
+- consequence: a protan viewer who has not selected the protan variant reads
+  primary and accent, and danger and ally, as close to the same color.
+- resolution path: either separate the default pair in lightness or hue for
+  protan viewers, or record that CVD viewers rely on the variant switch and
+  the non-color redundancy markers.
+
+## KI-011 Showcase Spec Carries The Previous Protan Accent
+
+- class: generated artifact drift
+- status: open
+- opened: 2026-12-19
+- affected files: `artifacts/blender_showcase/openperception_palette_showcase_spec.json`
+- problem: the spec still lists the protan accentStrong as #B12179.
+  `tools/palette_showcase_spec.py` regenerates it, and it reads Blender
+  renders from a local cache outside this repository, which the gate host
+  lacks.
+- resolution path: rerun `python3 tools/palette_showcase_spec.py --output
+  artifacts/blender_showcase/openperception_palette_showcase_spec.json` on a
+  host with the render cache.
+
+## KI-012 Categorical And Experimental Palettes Are Not Simulated
+
+- class: validation gap
+- status: open
+- opened: 2026-12-19
+- affected files: `tokens/color-tokens.json` (`viz.categorical`),
+  `tokens/experimental-mauve-burgundy.json`,
+  `tokens/experimental-red-mahogany.json`
+- problem: GATE-003 simulates the semantic role pairs of each CVD variant.
+  The categorical series and the two experimental palettes have no simulated
+  separation check.
+- resolution path: extend the simulated checks to every categorical pair of
+  each variant and to the experimental palettes, with thresholds chosen for
+  chart series.
