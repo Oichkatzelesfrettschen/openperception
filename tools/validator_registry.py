@@ -120,7 +120,10 @@ def get_gate_specs() -> list[GateSpec]:
             gate_name="CVD",
             severity="WARNING",
             status="implemented",
-            description="Color separation validation for CVD-sensitive token roles.",
+            description=(
+                "Color separation validation for CVD-sensitive token roles, "
+                "unsimulated and under Brettel 1997 simulation."
+            ),
             module_path="tools/validators/cvd.py",
             factory=_cvd_factory,
         ),

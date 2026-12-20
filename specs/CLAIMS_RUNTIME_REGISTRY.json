@@ -160,9 +160,9 @@
       "status": "partial",
       "validator_gates": ["GATE-003"],
       "runtime_artifacts": ["tools/validators/cvd.py", "tools/semantic_tokens.py", "tokens/semantic-role-tokens.json"],
-      "tests": ["tools/tests/test_cvd_gate.py", "tools/tests/test_semantic_tokens.py"],
-      "docs": ["docs/runtime-gap-analysis.md"],
-      "notes": "The CVD gate now checks multiple semantic role pairs and some redundancy, but not yet the full declared semantic universe."
+      "tests": ["tools/tests/test_cvd_gate.py", "tools/tests/test_semantic_tokens.py", "tools/tests/test_gate003_simulation.py"],
+      "docs": ["docs/runtime-gap-analysis.md", "docs/KNOWN_ISSUES.md"],
+      "notes": "The CVD gate checks multiple semantic role pairs and some redundancy, unsimulated in Oklab and, for each CVD variant, as CIEDE2000 between Brettel 1997 simulations; categorical series and experimental palettes remain unsimulated (KI-012)."
     },
     {
       "claim_id": "CLM-0128",

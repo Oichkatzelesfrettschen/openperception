@@ -242,7 +242,13 @@ version targets (T018, T019).
   `tokens/experimental-red-mahogany.json`
 - problem: GATE-003 simulates the semantic role pairs of each CVD variant.
   The categorical series and the two experimental palettes have no simulated
-  separation check.
+  separation check. Measured on 2026-12-19 (CIEDE2000 between Brettel 1997
+  simulations, lowest categorical pair of each variant under its own
+  deficiency): color-tokens protan 12.3, deutan 13.3 and tritan 8.5. The
+  default categorical series reaches 3.0 under deutan (#A5B4FC against
+  #E879F9). experimental-red-mahogany reaches 6.5 (protan), 4.5 (deutan)
+  and 6.5 (tritan), and its default series is 6.5 apart for normal vision.
+  experimental-mauve-burgundy reaches 9.5, 10.5 and 9.0.
 - resolution path: extend the simulated checks to every categorical pair of
   each variant and to the experimental palettes, with thresholds chosen for
   chart series.
