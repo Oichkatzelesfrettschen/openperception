@@ -47,7 +47,7 @@ six, chroma ceilings beside the hue bands, and two floor forms.
 |---|---|---|---|
 | OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
 | Dracula | hue band 30°, ceiling 1.5 times | 0.160 | holds (needs 30° or more) |
-| Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **not met by the search**: predicted 20° or less |
+| Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **not met**: predicted 20° or less; the falsifier (infeasible at 45°) did not fire |
 | Consensus of the three | hue band 45°, ceiling 4.0 times | 0.219 | no prediction |
 
 The identity levels widen hue band and chroma ceiling together, strictest
@@ -65,7 +65,15 @@ with 2.5 times chroma and at 45° with 2.0 times; consensus at 30° with 4.0
 times and at 45° with 2.0 and 2.5 times; Dracula at 20°); the nearest miss,
 Catppuccin at 30° with 2.5 times, ends with its worst constraint at -0.004.
 A proof of infeasibility would need a global method, such as an
-interval or semidefinite relaxation of the floors.
+interval or semidefinite relaxation of the floors. At that nearest miss, the
+binding constraint is the identity block, 0.0004 outside in unscaled Oklab
+units; rounded to hex, its role colors pass 175 of 176 checks, the one
+failure being comment contrast on the added-word diff background (2.9997
+against 3), which a diff search for that palette would redo. Catppuccin at
+30° is therefore feasible to within numerical tolerance, and the build's
+acceptance threshold of 1e-6 rejects it. The warm-start, plane-projection,
+diff-chroma and adopted-palette achromat figures in this record are one-off
+measurements from scripts outside the tree.
 
 The chroma floor has two forms. The radial form holds the chroma component
 along the anchor hue at 0.5 of the anchor's chroma or more. It is linear, so
@@ -103,7 +111,9 @@ view separately.
 `tools/terminal_palette_explorer.py axes` measures, at a color, the local
 Jacobian of each observer's view with respect to normal Oklab and searches for
 the unit direction whose smallest gain over the dichromat observers (Machado
-2009, Viénot 1999, Brettel 1997, each deficiency at full severity) is
+2009, Viénot 1999, Brettel 1997, each deficiency at full severity; the
+search and the explorer also hold Viénot 1999 tritan, which DaltonLens leaves
+to Brettel 1997, as an extra constraint stricter than the sweep's) is
 largest, then the best direction orthogonal to it. At five colors (#7f7f7f,
 #cfcfcf, #b0c3c2, #e0a070, #70a0e0) the three axes agree within a few
 degrees:

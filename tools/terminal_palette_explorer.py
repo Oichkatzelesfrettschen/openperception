@@ -45,6 +45,8 @@ import terminal_palette_search as tps
 def observers() -> list[tuple[str, callable]]:
     m = tf.Models()
     out = [("normal", lambda lin: lin)]
+    # Viénot 1999 tritan is outside that model's scope in DaltonLens; it stays
+    # here as an extra observer, which can only lower a worst-case gain.
     names = ["protan", "deutan", "tritan"]
     for k, name in enumerate(names):
         matrix = m.linear[1 + 10 * k + 9]
