@@ -101,16 +101,18 @@ def test_previous_protan_accent_fails_brettel_protan(tmp_path):
     assert checks["protan/primary-vs-accent"].status == Status.PASS
 
 
-def test_adjusted_protan_accent_passes_brettel_protan(tmp_path):
-    checks = _checks(tmp_path, _variant_tokens("#2E2AA1", "#BF3185"))
+def test_adjusted_protan_primary_passes_brettel_protan(tmp_path):
+    checks = _checks(tmp_path, _variant_tokens("#281F97", "#B12179"))
     check = checks["protan/primary-vs-accent/brettel-protan"]
     assert check.status == Status.PASS
     assert check.value >= 10.5
 
 
 def test_default_variant_gets_no_simulated_checks(tmp_path):
-    checks = _checks(tmp_path, _variant_tokens("#2E2AA1", "#BF3185"))
-    assert not [name for name in checks if name.startswith("default/") and "/brettel-" in name]
+    checks = _checks(tmp_path, _variant_tokens("#281F97", "#B12179"))
+    assert not [
+        name for name in checks if name.startswith("default/") and "/brettel-" in name
+    ]
 
 
 def test_repo_tokens_pass_every_simulated_check():

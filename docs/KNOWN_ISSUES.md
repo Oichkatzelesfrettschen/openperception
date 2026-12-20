@@ -196,10 +196,10 @@ version targets (T018, T019).
   variant's primaryStrong #2E2AA1 against accentStrong #B12179 passed at
   Oklab 0.265 unsimulated and measured CIEDE2000 8.9 under Brettel protan.
 - resolution: the gate adds a Brettel 1997 CIEDE2000 check per pair for each
-  CVD variant under its own deficiency, and the protan accentStrong moves to
-  #BF3185 (OKLCH lightness +0.04, same hue): 11.0 under Brettel protan and
-  5.26:1 on white. `tools/tests/test_gate003_simulation.py` keeps the
-  previous accent as the known-bad input.
+  CVD variant under its own deficiency, and the protan primaryStrong and
+  link move to #281F97 (darker, same hue family), which keeps the accent and
+  its spacing to the plain accent. `tools/tests/test_gate003_simulation.py`
+  keeps the previous primary as the known-bad input.
 
 ## KI-010 Default Variant Collapses Primary And Accent Under Protan Simulation
 

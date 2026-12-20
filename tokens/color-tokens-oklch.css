@@ -28,17 +28,17 @@
   --oklch-brand-link: 0.39843 0.17734 277.37;
 }
 [data-cvd="protan"] {
-  --oklch-indigo-700: 0.38105 0.18342 274.77;
+  --oklch-indigo-700: 0.35097 0.18325 274.72;
   --oklch-indigo-600: 0.44655 0.21652 275.49;
   --oklch-indigo-500: 0.56594 0.21193 275.76;
-  --oklch-magenta-700: 0.55667 0.19417 349.07;
+  --oklch-magenta-700: 0.51649 0.19396 349.09;
   --oklch-magenta-600: 0.59148 0.21926 352.47;
   --oklch-magenta-400: 0.70889 0.16996 349.42;
   --oklch-brand-primary: 0.44655 0.21652 275.49;
-  --oklch-brand-primaryStrong: 0.38105 0.18342 274.77;
+  --oklch-brand-primaryStrong: 0.35097 0.18325 274.72;
   --oklch-brand-accent: 0.59148 0.21926 352.47;
-  --oklch-brand-accentStrong: 0.55667 0.19417 349.07;
-  --oklch-brand-link: 0.38105 0.18342 274.77;
+  --oklch-brand-accentStrong: 0.51649 0.19396 349.09;
+  --oklch-brand-link: 0.35097 0.18325 274.72;
 }
 [data-cvd="deutan"] {
   --oklch-indigo-700: 0.38105 0.18342 274.77;
