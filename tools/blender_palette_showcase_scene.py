@@ -18,6 +18,9 @@ import math
 from pathlib import Path
 
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Render the OpenPerception palette showcase inside Blender.",
@@ -211,7 +214,11 @@ def _add_area_light(
 
 
 def _load_image(bpy, image_path: str):
-    resolved = str(Path(image_path).resolve())
+    # The showcase spec records paths inside the checkout relative to its root.
+    path = Path(image_path)
+    if not path.is_absolute():
+        path = REPO_ROOT / path
+    resolved = str(path.resolve())
     for image in bpy.data.images:
         if image.filepath and Path(image.filepath).resolve() == Path(resolved):
             return image

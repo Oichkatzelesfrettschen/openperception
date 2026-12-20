@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import blender_palette_showcase_scene as scene
 import showcase_physics_views as spv
 
 
@@ -77,3 +79,79 @@ def test_build_showcase_physics_views_writes_expected_panels(
     for entry in animated["views"]:
         assert Path(entry["animation_path"]).exists()
     assert (tmp_path / "animated" / spv.ANIMATED_MANIFEST_NAME).exists()
+
+
+PATH_KEYS = {
+    "animated_artifact",
+    "animation_basis",
+    "animation_path",
+    "generated_dir",
+    "panel_texture",
+    "real_source_path",
+    "source_path",
+}
+
+
+def _recorded_paths(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in PATH_KEYS:
+                yield from value if isinstance(value, list) else [value]
+            else:
+                yield from _recorded_paths(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _recorded_paths(item)
+
+
+def test_portable_path_forms(monkeypatch, tmp_path) -> None:
+    repo = tmp_path / "siblings" / "openperception"
+    monkeypatch.setattr(spv, "REPO_ROOT", repo)
+    monkeypatch.setattr(spv, "SIBLING_ROOT", tmp_path / "siblings")
+    inside = repo / "artifacts" / "panel.png"
+    sibling = tmp_path / "siblings" / "Blackhole" / "frame.png"
+    outside = tmp_path / "elsewhere" / "frame.png"
+    assert spv.portable_path(inside) == "artifacts/panel.png"
+    assert (
+        spv.portable_path(sibling) == "$OPENPERCEPTION_SIBLING_ROOT/Blackhole/frame.png"
+    )
+    assert spv.portable_path(outside) == str(outside)
+    for path in (inside, sibling, outside):
+        assert spv.resolve_portable_path(spv.portable_path(path)) == path
+
+
+def test_committed_showcase_manifests_record_portable_paths() -> None:
+    root = Path(__file__).resolve().parents[2] / "artifacts" / "blender_showcase"
+    for name in (
+        "openperception_palette_showcase_spec.json",
+        "animated/animated_views_manifest.json",
+    ):
+        recorded = list(
+            _recorded_paths(json.loads((root / name).read_text(encoding="utf-8")))
+        )
+        assert recorded, name
+        for value in recorded:
+            assert not Path(value).is_absolute(), (name, value)
+            assert spv.portable_path(spv.resolve_portable_path(value)) == value
+
+
+def test_blender_loader_anchors_relative_paths_on_repo_root() -> None:
+    loaded = []
+
+    class _Images(list):
+        def load(self, path, check_existing):
+            loaded.append(path)
+            return path
+
+    class _Bpy:
+        class data:
+            images = _Images()
+
+    scene._load_image(_Bpy, "artifacts/blender_showcase/generated/panel.png")
+    assert loaded == [
+        str(
+            (
+                scene.REPO_ROOT / "artifacts/blender_showcase/generated/panel.png"
+            ).resolve()
+        )
+    ]
