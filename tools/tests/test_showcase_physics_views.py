@@ -151,7 +151,9 @@ def test_committed_showcase_manifests_record_portable_paths() -> None:
             if value.startswith(spv.SIBLING_PREFIX + "/"):
                 sibling = value[len(spv.SIBLING_PREFIX) + 1 :].split("/")[0]
                 assert sibling in spv.SOURCE_ROOTS, (name, value)
-            elif not value.startswith(GENERATED_PREFIX + "/"):
+            elif value != GENERATED_PREFIX and not value.startswith(
+                GENERATED_PREFIX + "/"
+            ):
                 # Panels under generated/ are build outputs the repository ignores.
                 assert (spv.REPO_ROOT / value).exists(), (name, value)
 
