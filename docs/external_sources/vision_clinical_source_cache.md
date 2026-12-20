@@ -11,7 +11,7 @@ low vision, nystagmus, and visual-field-loss research lanes.
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -26,10 +26,10 @@ Machine-readable registry:
 
 ## Related Docs
 
-- [BCM primary source notes](/home/eirikr/Github/openperception/research/colorblindness/blue_cone_monochromacy/primary_source_notes.md)
-- [Contrast sensitivity research report](/home/eirikr/Github/openperception/research/visual_impairments/contrast_sensitivity/CONTRAST_SENSITIVITY_RESEARCH.md)
-- [Low vision research report](/home/eirikr/Github/openperception/research/visual_impairments/low_vision/LOW_VISION_ACCESSIBILITY_RESEARCH.md)
-- [Nystagmus primary source notes](/home/eirikr/Github/openperception/research/visual_impairments/nystagmus/primary_source_notes.md)
-- [Visual field loss research report](/home/eirikr/Github/openperception/research/visual_impairments/visual_field_loss/VISUAL_FIELD_LOSS_RESEARCH.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
-- [Nystagmus accessibility research report](/home/eirikr/Github/openperception/research/visual_impairments/nystagmus/NYSTAGMUS_ACCESSIBILITY_RESEARCH.md)
+- [BCM primary source notes](../../research/colorblindness/blue_cone_monochromacy/primary_source_notes.md)
+- [Contrast sensitivity research report](../../research/visual_impairments/contrast_sensitivity/CONTRAST_SENSITIVITY_RESEARCH.md)
+- [Low vision research report](../../research/visual_impairments/low_vision/LOW_VISION_ACCESSIBILITY_RESEARCH.md)
+- [Nystagmus primary source notes](../../research/visual_impairments/nystagmus/primary_source_notes.md)
+- [Visual field loss research report](../../research/visual_impairments/visual_field_loss/VISUAL_FIELD_LOSS_RESEARCH.md)
+- [CVD research report](../../research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Nystagmus accessibility research report](../../research/visual_impairments/nystagmus/NYSTAGMUS_ACCESSIBILITY_RESEARCH.md)

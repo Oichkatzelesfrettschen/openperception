@@ -25,10 +25,10 @@
 
 Support-mode guide:
 
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
-- [Algorithm source cache](/home/eirikr/Github/openperception/docs/external_sources/algorithm_source_cache.md)
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Vision clinical source cache](/home/eirikr/Github/openperception/docs/external_sources/vision_clinical_source_cache.md)
+- [Color support accommodation taxonomy](../../docs/color-support-accommodation-taxonomy.md)
+- [Algorithm source cache](../../docs/external_sources/algorithm_source_cache.md)
+- [Color vision source cache](../../docs/external_sources/color_vision_source_cache.md)
+- [Vision clinical source cache](../../docs/external_sources/vision_clinical_source_cache.md)
 
 ## Overview and Statistics
 
@@ -240,7 +240,7 @@ Up to **90% of patients** carry mutations in one of these genes:
 
 Primary source lane:
 
-- [BCM primary source notes](/home/eirikr/Github/openperception/research/colorblindness/blue_cone_monochromacy/primary_source_notes.md)
+- [BCM primary source notes](blue_cone_monochromacy/primary_source_notes.md)
 
 ### Definition
 
@@ -397,7 +397,7 @@ In this repo, it is useful to keep four support modes separate:
 - interactive recognition aids for color naming and contextual identification
 - reconstructive or speculative modeling for future-facing restoration work
 
-See the [color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
+See the [color support accommodation taxonomy](../../docs/color-support-accommodation-taxonomy.md)
 for the repo's preferred separation.
 
 ### Key Design Principles

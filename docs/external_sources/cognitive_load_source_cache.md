@@ -10,7 +10,7 @@ topic-specific synthesis under `research/cognitive_load/`.
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -21,6 +21,6 @@ Machine-readable registry:
 
 ## Related Docs
 
-- [Cognitive load research summary](/home/eirikr/Github/openperception/research/cognitive_load/COGNITIVE_LOAD_RESEARCH.md)
-- [Cognitive load paper compendium](/home/eirikr/Github/openperception/papers/cognitive_load_visual_processing_papers.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Cognitive load research summary](../../research/cognitive_load/COGNITIVE_LOAD_RESEARCH.md)
+- [Cognitive load paper compendium](../../papers/cognitive_load_visual_processing_papers.md)
+- [Paper corpus registry](paper_corpus_registry.md)

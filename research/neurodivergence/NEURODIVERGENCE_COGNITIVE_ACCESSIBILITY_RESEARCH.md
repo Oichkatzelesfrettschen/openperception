@@ -29,8 +29,8 @@ Neurodivergence encompasses natural variations in human cognition, including con
 
 Primary source lane:
 
-- [Neurodivergence source cache](/home/eirikr/Github/openperception/docs/external_sources/neurodivergence_source_cache.md)
-- [Neurodivergence primary source notes](/home/eirikr/Github/openperception/research/neurodivergence/primary_source_notes.md)
+- [Neurodivergence source cache](../../docs/external_sources/neurodivergence_source_cache.md)
+- [Neurodivergence primary source notes](primary_source_notes.md)
 
 ### Key Findings
 

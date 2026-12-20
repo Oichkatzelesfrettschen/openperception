@@ -2,9 +2,9 @@
 
 Primary support-mode docs:
 
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
-- [Algorithm source cache](/home/eirikr/Github/openperception/docs/external_sources/algorithm_source_cache.md)
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
+- [Color support accommodation taxonomy](../../../docs/color-support-accommodation-taxonomy.md)
+- [Algorithm source cache](../../../docs/external_sources/algorithm_source_cache.md)
+- [Color vision source cache](../../../docs/external_sources/color_vision_source_cache.md)
 
 ## Quick Reference
 
@@ -90,8 +90,8 @@ Do not overclaim:
 
 See also:
 
-- [Daltonization guide](/home/eirikr/Github/openperception/docs/daltonization-guide.md)
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
+- [Daltonization guide](../../../docs/daltonization-guide.md)
+- [Color support accommodation taxonomy](../../../docs/color-support-accommodation-taxonomy.md)
 
 ### Interactive recognition support
 
@@ -170,9 +170,9 @@ Interactive recognition and reconstruction:
 
 Canonical cache and note surfaces:
 
-- [Algorithm source cache](/home/eirikr/Github/openperception/docs/external_sources/algorithm_source_cache.md)
-- [Color vision source cache](/home/eirikr/Github/openperception/docs/external_sources/color_vision_source_cache.md)
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
+- [Algorithm source cache](../../../docs/external_sources/algorithm_source_cache.md)
+- [Color vision source cache](../../../docs/external_sources/color_vision_source_cache.md)
+- [Color support accommodation taxonomy](../../../docs/color-support-accommodation-taxonomy.md)
 
 ## Technical Details
 

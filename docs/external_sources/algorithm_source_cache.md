@@ -13,7 +13,7 @@ and preview work, plus the cone-model choices that those previews depend on.
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -24,7 +24,7 @@ Machine-readable registry:
 
 ## Related Docs
 
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
-- [Algorithm comparison guide](/home/eirikr/Github/openperception/research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Color support accommodation taxonomy](../color-support-accommodation-taxonomy.md)
+- [Algorithm comparison guide](../../research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
+- [CVD research report](../../research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Paper corpus registry](paper_corpus_registry.md)

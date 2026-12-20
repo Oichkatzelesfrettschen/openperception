@@ -26,8 +26,8 @@
 
 Primary source lane:
 
-- [Seizure source cache](/home/eirikr/Github/openperception/docs/external_sources/seizure_source_cache.md)
-- [Photosensitive epilepsy primary source notes](/home/eirikr/Github/openperception/research/seizures/photosensitive_epilepsy/primary_source_notes.md)
+- [Seizure source cache](../../../docs/external_sources/seizure_source_cache.md)
+- [Photosensitive epilepsy primary source notes](primary_source_notes.md)
 
 ### Definition
 

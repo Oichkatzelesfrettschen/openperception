@@ -16,7 +16,7 @@ In the repo's color-support taxonomy, this lane primarily informs:
 
 Machine-readable registry:
 
-- [CANONICAL_REGISTRY.json](/home/eirikr/Github/openperception/papers/downloads/CANONICAL_REGISTRY.json)
+- [CANONICAL_REGISTRY.json](../../papers/downloads/CANONICAL_REGISTRY.json)
 
 ## Cached Sources
 
@@ -27,8 +27,8 @@ Machine-readable registry:
 
 ## Related Docs
 
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
-- [Color vision primary source notes](/home/eirikr/Github/openperception/research/colorblindness/primary_source_notes.md)
-- [Color vision deficiency academic papers](/home/eirikr/Github/openperception/papers/COLORBLINDNESS_ACADEMIC_PAPERS.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Color support accommodation taxonomy](../color-support-accommodation-taxonomy.md)
+- [Color vision primary source notes](../../research/colorblindness/primary_source_notes.md)
+- [Color vision deficiency academic papers](../../papers/COLORBLINDNESS_ACADEMIC_PAPERS.md)
+- [CVD research report](../../research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Paper corpus registry](paper_corpus_registry.md)
