@@ -3,23 +3,23 @@
   "schemaVersion": 1,
   "description": "Catppuccin syntax roles, merged over the Frappé, Macchiato and Mocha flavors, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
   "background": "#000000",
-  "foreground": "#efdcfc",
+  "foreground": "#e4e0ff",
   "ansi": [
     "#000000",
     "#bf8eba",
-    "#31d799",
-    "#ffc401",
-    "#7c92ff",
-    "#ffdcff",
-    "#6dffa5",
-    "#efdcfc",
+    "#2fd797",
+    "#ffc90b",
+    "#7c93ff",
+    "#ffe5ff",
+    "#4affa7",
+    "#e4e0ff",
     "#797692",
-    "#d1a7cd",
-    "#70ebb4",
-    "#ffe19e",
+    "#d2a7cd",
+    "#6feab3",
+    "#ffe297",
     "#c6affd",
-    "#f7daf7",
-    "#99ffbb",
+    "#f2dcf2",
+    "#96ffc2",
     "#e4e4e4"
   ],
   "codeRoles": {
@@ -28,17 +28,17 @@
       "bold": true
     },
     "type": {
-      "color": "#ffc401",
+      "color": "#ffc90b",
       "italic": true
     },
     "function": {
-      "color": "#7c92ff"
+      "color": "#7c93ff"
     },
     "string": {
-      "color": "#31d799"
+      "color": "#2fd797"
     },
     "number": {
-      "color": "#f49233"
+      "color": "#f8952f"
     },
     "constant": {
       "color": "#bf8eba",
@@ -49,7 +49,7 @@
       "italic": true
     },
     "plain": {
-      "color": "#efdcfc"
+      "color": "#e4e0ff"
     }
   },
   "claudeAnsiRoles": {
@@ -136,7 +136,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.08859
+        "worstConstraint": -0.07645
       },
       {
         "hueBand": 10.0,
@@ -144,7 +144,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.09354
+        "worstConstraint": -0.09355
       },
       {
         "hueBand": 20.0,
@@ -152,7 +152,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.07121
+        "worstConstraint": -0.07945
       },
       {
         "hueBand": 10.0,
@@ -168,7 +168,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.06757
+        "worstConstraint": -0.06916
       },
       {
         "hueBand": 30.0,
@@ -176,7 +176,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.07247
+        "worstConstraint": -0.05977
       },
       {
         "hueBand": 10.0,
@@ -200,7 +200,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.0603
+        "worstConstraint": -0.03148
       },
       {
         "hueBand": 45.0,
@@ -208,7 +208,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.06375
+        "worstConstraint": -0.07405
       },
       {
         "hueBand": 20.0,
@@ -224,7 +224,7 @@
           2.5,
           0.08
         ],
-        "worstConstraint": -0.00546
+        "worstConstraint": -0.00778
       },
       {
         "hueBand": 45.0,
@@ -232,7 +232,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.01279
+        "worstConstraint": -0.02655
       },
       {
         "hueBand": 30.0,
@@ -248,54 +248,94 @@
           2.5,
           0.08
         ],
-        "worstConstraint": 0.00368
+        "worstConstraint": 0.00488
       }
     ],
     "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
     "start": 2,
     "maxIterations": 400,
-    "distance": 0.15417,
+    "distance": 0.15781,
     "roles": {
       "keyword": {
         "source": "mauve",
         "anchor": "#c9a1f1",
+        "anchorLch": [
+          0.77447,
+          0.11845,
+          306.633
+        ],
         "deltaEOk": 0.0345
       },
       "type": {
         "source": "yellow",
         "anchor": "#efd59f",
-        "deltaEOk": 0.1034
+        "anchorLch": [
+          0.88087,
+          0.0748,
+          84.855
+        ],
+        "deltaEOk": 0.1016
       },
       "function": {
         "source": "blue",
         "anchor": "#8aaef4",
-        "deltaEOk": 0.0823
+        "anchorLch": [
+          0.75272,
+          0.10863,
+          263.063
+        ],
+        "deltaEOk": 0.0799
       },
       "string": {
         "source": "green",
         "anchor": "#a6da95",
-        "deltaEOk": 0.0917
+        "anchorLch": [
+          0.83502,
+          0.10807,
+          138.117
+        ],
+        "deltaEOk": 0.0927
       },
       "number": {
         "source": "peach",
         "anchor": "#f5a97f",
-        "deltaEOk": 0.0751
+        "anchorLch": [
+          0.79841,
+          0.10603,
+          49.927
+        ],
+        "deltaEOk": 0.0725
       },
       "constant": {
         "source": "red",
         "anchor": "#ed8696",
+        "anchorLch": [
+          0.73656,
+          0.12641,
+          10.997
+        ],
         "deltaEOk": 0.088
       },
       "comment": {
         "source": "overlay2",
         "anchor": "#939ab7",
+        "anchorLch": [
+          0.69133,
+          0.04235,
+          274.316
+        ],
         "deltaEOk": 0.1125
       },
       "plain": {
         "source": "text",
         "anchor": "#cad3f5",
-        "deltaEOk": 0.0577
+        "anchorLch": [
+          0.87047,
+          0.04773,
+          273.136
+        ],
+        "deltaEOk": 0.0508
       }
     }
   },

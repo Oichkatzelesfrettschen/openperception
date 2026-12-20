@@ -136,7 +136,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.05916
+        "worstConstraint": -0.10317
       },
       {
         "hueBand": 10.0,
@@ -144,7 +144,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.05906
+        "worstConstraint": -0.05812
       },
       {
         "hueBand": 20.0,
@@ -152,7 +152,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.02335
+        "worstConstraint": -0.0234
       },
       {
         "hueBand": 10.0,
@@ -176,7 +176,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.00484
+        "worstConstraint": -0.00485
       },
       {
         "hueBand": 10.0,
@@ -220,41 +220,81 @@
       "keyword": {
         "source": "pink",
         "anchor": "#ff79c6",
+        "anchorLch": [
+          0.75461,
+          0.18307,
+          346.812
+        ],
         "deltaEOk": 0.0513
       },
       "type": {
         "source": "cyan",
         "anchor": "#8be9fd",
+        "anchorLch": [
+          0.88263,
+          0.09338,
+          212.846
+        ],
         "deltaEOk": 0.0765
       },
       "function": {
         "source": "green",
         "anchor": "#50fa7b",
+        "anchorLch": [
+          0.871,
+          0.21952,
+          148.025
+        ],
         "deltaEOk": 0.1531
       },
       "string": {
         "source": "yellow",
         "anchor": "#f1fa8c",
+        "anchorLch": [
+          0.95534,
+          0.13425,
+          112.757
+        ],
         "deltaEOk": 0.1056
       },
       "number": {
         "source": "orange",
         "anchor": "#ffb86c",
+        "anchorLch": [
+          0.83393,
+          0.12413,
+          66.558
+        ],
         "deltaEOk": 0.1912
       },
       "constant": {
         "source": "purple",
         "anchor": "#bd93f9",
+        "anchorLch": [
+          0.74202,
+          0.14855,
+          301.883
+        ],
         "deltaEOk": 0.0995
       },
       "comment": {
         "source": "comment",
         "anchor": "#6272a4",
+        "anchorLch": [
+          0.55981,
+          0.08027,
+          270.086
+        ],
         "deltaEOk": 0.0132
       },
       "plain": {
         "source": "foreground",
         "anchor": "#f8f8f2",
+        "anchorLch": [
+          0.97748,
+          0.00791,
+          106.545
+        ],
         "deltaEOk": 0.0654
       }
     }

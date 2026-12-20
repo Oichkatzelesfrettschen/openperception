@@ -12,9 +12,9 @@
 				<key>background</key>
 				<string>#000000</string>
 				<key>foreground</key>
-				<string>#efdcfc</string>
+				<string>#e4e0ff</string>
 				<key>caret</key>
-				<string>#efdcfc</string>
+				<string>#e4e0ff</string>
 				<key>selection</key>
 				<string>#2a2d3a</string>
 				<key>lineHighlight</key>
@@ -44,7 +44,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#31d799</string>
+				<string>#2fd797</string>
 			</dict>
 		</dict>
 		<dict>
@@ -55,7 +55,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#f49233</string>
+				<string>#f8952f</string>
 			</dict>
 		</dict>
 		<dict>
@@ -92,7 +92,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#ffc401</string>
+				<string>#ffc90b</string>
 				<key>fontStyle</key>
 				<string>italic</string>
 			</dict>
@@ -105,7 +105,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#7c92ff</string>
+				<string>#7c93ff</string>
 			</dict>
 		</dict>
 		<dict>
@@ -129,7 +129,7 @@
 			<key>settings</key>
 			<dict>
 				<key>foreground</key>
-				<string>#ffc401</string>
+				<string>#ffc90b</string>
 				<key>fontStyle</key>
 				<string>italic</string>
 			</dict>

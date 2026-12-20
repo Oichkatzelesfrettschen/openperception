@@ -141,48 +141,88 @@
     ],
     "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
-    "start": 5,
+    "start": 6,
     "maxIterations": 400,
     "distance": 0.01021,
     "roles": {
       "keyword": {
         "source": "keyword",
         "anchor": "#69b0e9",
+        "anchorLch": [
+          0.73384,
+          0.11,
+          244.502
+        ],
         "deltaEOk": 0.0134
       },
       "type": {
         "source": "type",
         "anchor": "#80fbfc",
+        "anchorLch": [
+          0.91714,
+          0.11,
+          196.497
+        ],
         "deltaEOk": 0.0619
       },
       "function": {
         "source": "function",
         "anchor": "#e9c471",
+        "anchorLch": [
+          0.83503,
+          0.11,
+          86.003
+        ],
         "deltaEOk": 0.0302
       },
       "string": {
         "source": "string",
         "anchor": "#de9365",
+        "anchorLch": [
+          0.7297,
+          0.11,
+          51.764
+        ],
         "deltaEOk": 0.0182
       },
       "number": {
         "source": "number",
         "anchor": "#a792b1",
+        "anchorLch": [
+          0.68885,
+          0.05055,
+          314.89
+        ],
         "deltaEOk": 0.0192
       },
       "constant": {
         "source": "constant",
         "anchor": "#dfeea0",
+        "anchorLch": [
+          0.91983,
+          0.10106,
+          117.293
+        ],
         "deltaEOk": 0.0151
       },
       "comment": {
         "source": "comment",
         "anchor": "#747870",
+        "anchorLch": [
+          0.56676,
+          0.01298,
+          128.718
+        ],
         "deltaEOk": 0.0
       },
       "plain": {
         "source": "plain",
         "anchor": "#b0c3c2",
+        "anchorLch": [
+          0.80243,
+          0.02082,
+          192.904
+        ],
         "deltaEOk": 0.0269
       }
     }

@@ -3,53 +3,53 @@
   "schemaVersion": 1,
   "description": "The code roles where the source families meet in the middle, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
   "background": "#000000",
-  "foreground": "#eae4d6",
+  "foreground": "#dee7e1",
   "ansi": [
     "#000000",
-    "#e06351",
-    "#e3bf95",
-    "#6df400",
-    "#8bc510",
-    "#6c97ff",
-    "#f683ba",
-    "#eae4d6",
-    "#707995",
-    "#ee8271",
-    "#f6d6b2",
-    "#abff89",
-    "#6c97ff",
-    "#8db0ff",
-    "#ffa5ce",
+    "#e26551",
+    "#e5c196",
+    "#2aff03",
+    "#8cc60e",
+    "#6e98ff",
+    "#f785ba",
+    "#dee7e1",
+    "#717a96",
+    "#ef8370",
+    "#f8d9b4",
+    "#a6ff9b",
+    "#6e98ff",
+    "#8fb1ff",
+    "#ffa8ce",
     "#e4e4e4"
   ],
   "codeRoles": {
     "keyword": {
-      "color": "#6c97ff",
+      "color": "#6e98ff",
       "bold": true
     },
     "type": {
-      "color": "#6df400",
+      "color": "#2aff03",
       "italic": true
     },
     "function": {
-      "color": "#8bc510"
+      "color": "#8cc60e"
     },
     "string": {
-      "color": "#e3bf95"
+      "color": "#e5c196"
     },
     "number": {
-      "color": "#b0966a"
+      "color": "#b09769"
     },
     "constant": {
-      "color": "#f683ba",
+      "color": "#f785ba",
       "italic": true
     },
     "comment": {
-      "color": "#707995",
+      "color": "#717a96",
       "italic": true
     },
     "plain": {
-      "color": "#eae4d6"
+      "color": "#dee7e1"
     }
   },
   "claudeAnsiRoles": {
@@ -65,7 +65,7 @@
     "diffRemoved": "#401a08",
     "diffAddedDimmed": "#06193b",
     "diffRemovedDimmed": "#360704",
-    "diffAddedWord": "#16324d",
+    "diffAddedWord": "#12334c",
     "diffRemovedWord": "#49260b"
   },
   "claudeUi": {
@@ -126,8 +126,8 @@
     },
     "hueBand": 45.0,
     "chromaCeiling": [
-      2.0,
-      0.06
+      4.0,
+      0.2
     ],
     "bandsTried": [
       {
@@ -152,7 +152,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.05054
+        "worstConstraint": -0.05428
       },
       {
         "hueBand": 10.0,
@@ -168,7 +168,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.04079
+        "worstConstraint": -0.05219
       },
       {
         "hueBand": 30.0,
@@ -176,7 +176,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.03242
+        "worstConstraint": -0.02835
       },
       {
         "hueBand": 10.0,
@@ -200,7 +200,7 @@
           2.0,
           0.06
         ],
-        "worstConstraint": -0.01078
+        "worstConstraint": -0.01652
       },
       {
         "hueBand": 45.0,
@@ -208,7 +208,7 @@
           1.5,
           0.04
         ],
-        "worstConstraint": -0.02395
+        "worstConstraint": -0.02993
       },
       {
         "hueBand": 20.0,
@@ -232,54 +232,118 @@
           2.0,
           0.06
         ],
-        "worstConstraint": 6e-05
+        "worstConstraint": -0.01214
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "worstConstraint": -0.00563
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "worstConstraint": 0.00938
       }
     ],
     "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
     "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
     "start": 7,
     "maxIterations": 400,
-    "distance": 0.20943,
+    "distance": 0.21886,
     "roles": {
       "keyword": {
         "source": "keyword",
         "anchor": "#ca95ef",
-        "deltaEOk": 0.1303
+        "anchorLch": [
+          0.75393,
+          0.13723,
+          310.523
+        ],
+        "deltaEOk": 0.1275
       },
       "type": {
         "source": "type",
         "anchor": "#92f1e1",
-        "deltaEOk": 0.2093
+        "anchorLch": [
+          0.8941,
+          0.09316,
+          181.955
+        ],
+        "deltaEOk": 0.2291
       },
       "function": {
         "source": "function",
         "anchor": "#7bde8d",
-        "deltaEOk": 0.0999
+        "anchorLch": [
+          0.8193,
+          0.14635,
+          148.322
+        ],
+        "deltaEOk": 0.0987
       },
       "string": {
         "source": "string",
         "anchor": "#d8ce6f",
-        "deltaEOk": 0.0711
+        "anchorLch": [
+          0.83973,
+          0.11727,
+          102.883
+        ],
+        "deltaEOk": 0.0691
       },
       "number": {
         "source": "number",
         "anchor": "#e8a383",
-        "deltaEOk": 0.1036
+        "anchorLch": [
+          0.77387,
+          0.09358,
+          45.942
+        ],
+        "deltaEOk": 0.1031
       },
       "constant": {
         "source": "constant",
         "anchor": "#fd9ac1",
-        "deltaEOk": 0.0536
+        "anchorLch": [
+          0.79909,
+          0.12539,
+          355.335
+        ],
+        "deltaEOk": 0.0486
       },
       "comment": {
         "source": "comment",
         "anchor": "#76819e",
-        "deltaEOk": 0.026
+        "anchorLch": [
+          0.60569,
+          0.04553,
+          267.692
+        ],
+        "deltaEOk": 0.0226
       },
       "plain": {
         "source": "plain",
         "anchor": "#ccdbe9",
-        "deltaEOk": 0.0567
+        "anchorLch": [
+          0.88358,
+          0.0256,
+          246.623
+        ],
+        "deltaEOk": 0.0449
       }
     }
   },
