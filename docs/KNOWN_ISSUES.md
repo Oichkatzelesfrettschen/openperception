@@ -224,7 +224,7 @@ version targets (T018, T019).
 - status: open
 - opened: 2026-12-19
 - affected files: `artifacts/blender_showcase/openperception_palette_showcase_spec.json`
-- problem: the spec still lists the protan accentStrong as #B12179.
+- problem: the spec still lists the protan primaryStrong as #2E2AA1.
   `tools/palette_showcase_spec.py` regenerates it, and it reads Blender
   renders from a local cache outside this repository, which the gate host
   lacks.
