@@ -64,6 +64,7 @@ PLAIN_CHROMA = 0.03
 # band and at least IDENTITY_CHROMA of its chroma.
 CHROMATIC = 0.05
 IDENTITY_CHROMA = 0.5
+FLOOR_FORMS = ("radial", "chroma")
 # Chroma ceilings, strictest first: max(scale times the anchor chroma, anchor
 # plus the addend); a pastel family stays as near pastel as the floors allow.
 CEILINGS = ((1.5, 0.04), (2.0, 0.06), (2.5, 0.08), (4.0, 0.2))
@@ -146,8 +147,12 @@ class Problem:
         thresholds: dict,
         band: float = 45.0,
         ceiling: tuple[float, float] = CEILINGS[-1],
+        floor: str = "radial",
     ) -> None:
+        if floor not in FLOOR_FORMS:
+            raise ValueError(f"floor form {floor!r} not in {FLOOR_FORMS}")
         self.family = family
+        self.floor = floor
         self.band = band
         self.ceiling_rule = ceiling
         self.t = thresholds
@@ -286,7 +291,11 @@ class Problem:
         radial = (ab * self.radial).sum(1)
         tangent = (ab * self.tangent).sum(1)
         slope = math.tan(math.radians(self.band))
-        blocks.append(10 * (radial - IDENTITY_CHROMA * self.target[self.chromatic, 1]))
+        # The radial form bounds the chroma along the anchor direction, a
+        # linear and stricter stand-in for the full-chroma floor that keeps
+        # each SLSQP subproblem convex in this block.
+        held = radial if self.floor == "radial" else np.hypot(ab[:, 0], ab[:, 1])
+        blocks.append(10 * (held - IDENTITY_CHROMA * self.target[self.chromatic, 1]))
         blocks.append(10 * (radial * slope - tangent))
         blocks.append(10 * (radial * slope + tangent))
         blocks.append(10 * (self.ceiling - np.hypot(ab[:, 0], ab[:, 1])))
@@ -451,27 +460,35 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
     best = None
     tried = []
     # Identity levels from strictest to loosest: hue band and chroma ceiling
-    # loosen together, hue first at equal rank.
+    # loosen together; at equal rank the hue band stays tighter.
     levels = sorted(
         itertools.product(range(len(HUE_BANDS)), range(len(CEILINGS))),
         key=lambda bc: (bc[0] + bc[1], bc[0]),
     )
+    # Each level tries the convex radial floor, then the full-chroma floor:
+    # the second admits more palettes, and SLSQP can miss points of the
+    # first inside it, so neither form alone finds every feasible level.
     for band_index, ceiling_index in levels:
         band, ceiling = HUE_BANDS[band_index], CEILINGS[ceiling_index]
-        problem = Problem(family, thresholds, band, ceiling)
-        least = -math.inf
-        for seed in seeds:
-            lch, distance, worst = problem.project(seed, iters)
-            least = max(least, worst)
-            if worst >= -1e-6 and (best is None or distance < best[1]):
-                best = (lch, distance, seed)
-        tried.append(
-            {
-                "hueBand": band,
-                "chromaCeiling": list(ceiling),
-                "worstConstraint": round(least, 5),
-            }
-        )
+        for form in FLOOR_FORMS:
+            candidate = Problem(family, thresholds, band, ceiling, form)
+            least = -math.inf
+            for seed in seeds:
+                lch, distance, worst = candidate.project(seed, iters)
+                least = max(least, worst)
+                if worst >= -1e-6 and (best is None or distance < best[1]):
+                    best = (lch, distance, seed)
+                    problem = candidate
+            tried.append(
+                {
+                    "hueBand": band,
+                    "chromaCeiling": list(ceiling),
+                    "chromaFloor": form,
+                    "worstConstraint": round(least, 5),
+                }
+            )
+            if best is not None:
+                break
         if best is not None:
             break
     if best is None:
@@ -529,10 +546,13 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
             "weights": {"lightness": 1.0, "chroma": CHROMA_WEIGHT, "hue": HUE_WEIGHT},
             "hueBand": problem.band,
             "chromaCeiling": list(problem.ceiling_rule),
+            "chromaFloor": problem.floor,
             "bandsTried": tried,
             "identity": (
                 f"anchor chroma {CHROMATIC} or more: hue within the band, chroma from "
                 f"{IDENTITY_CHROMA} of the anchor to the chroma ceiling, "
+                f"the floor on the component along the anchor hue (radial) or "
+                f"on the full chroma (chroma), as chromaFloor records; "
                 f"max(scale times the anchor, anchor plus addend); "
                 f"below it: chroma at most max({PLAIN_CHROMA}, anchor)"
             ),

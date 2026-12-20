@@ -52,6 +52,32 @@ def test_family_spec_holds_across_models_and_severities(name):
         if r["model"] in {"machado2009", "brettel1997", "vienot1999"}
     ]
     assert min(r["min"] for r in rows) >= spec["thresholds"]["minCvdDistance"]
+    contrast = [r["lowTextContrast"][1] for r in rows if "lowTextContrast" in r]
+    assert contrast
+    assert min(contrast) >= spec["thresholds"]["minTextContrast"]
+
+
+FAMILY_OUTPUTS = {
+    "terminal-oled-daltonized-soft.json": "openperception-oled-daltonized-soft",
+    "terminal-dracula-daltonized.json": "dracula-daltonized-oled",
+    "terminal-catppuccin-daltonized.json": "catppuccin-daltonized-oled",
+    "terminal-consensus-daltonized.json": "consensus-daltonized-oled",
+}
+
+
+@pytest.mark.parametrize("name", FAMILY_SPECS)
+@pytest.mark.parametrize("target", ["claude-theme", "kgx-livery", "tmtheme", "mod-palette"])
+def test_family_outputs_match_generator(name, target):
+    slug = FAMILY_OUTPUTS[name]
+    filename = {
+        "claude-theme": "claude-theme.json",
+        "kgx-livery": "kgx-livery.gvariant",
+        "tmtheme": f"{slug}.tmTheme",
+        "mod-palette": "mod-palette.json",
+    }[target]
+    spec = tp.load_spec(ROOT / "tokens" / name)
+    tracked = ROOT / "tokens" / "terminal" / slug / filename
+    assert tracked.read_text(encoding="utf-8") == tp.EMITTERS[target](spec)
 
 
 def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
@@ -135,8 +161,13 @@ def test_consensus_votes_once_per_family():
     assert set(merged["roles"]) == set(tf.ROLE_NAMES)
     keyword = tf.anchor(merged)["keyword"]
     sources = [tf.anchor(f)[f["roles"]["keyword"]["color"]] for f in families]
-    lo, hi = sorted(math.degrees(s[2]) % 360 for s in sources)
-    assert lo <= math.degrees(keyword[2]) % 360 <= hi
+    # On the circle: the merged hue lies on the shorter arc between the votes.
+    def turn(x: float, y: float) -> float:
+        return abs((math.degrees(x - y) + 180) % 360 - 180)
+
+    arc = turn(sources[0][2], sources[1][2])
+    assert turn(keyword[2], sources[0][2]) <= arc + 1e-9
+    assert turn(keyword[2], sources[1][2]) <= arc + 1e-9
 
 
 def test_identity_band_constraint_fails_outside_the_band():
@@ -155,6 +186,24 @@ def test_identity_band_constraint_fails_outside_the_band():
     assert problem.identity(problem.start(None)).min() >= -1e-9
     assert problem.identity(x.ravel()).min() < 0
     assert np.isfinite(problem.constraints(x.ravel())).all()
+
+
+def test_radial_floor_is_stricter_than_the_chroma_floor():
+    pytest.importorskip("scipy")
+    family = json.loads((ROOT / "tokens" / "upstream" / "dracula.json").read_text())
+    thresholds = dict(tp.load_spec()["thresholds"], minAchromatDistance=0.05)
+    radial = tf.Problem(family, thresholds, band=45.0, floor="radial")
+    chroma = tf.Problem(family, thresholds, band=45.0, floor="chroma")
+    x = radial.start(None).reshape(-1, 3)
+    k = int(radial.chromatic[0])
+    c0 = radial.target[k, 1]
+    h0 = math.atan2(x[k, 2], x[k, 1]) + math.radians(40)
+    # 0.6 of the anchor chroma, 40 degrees off: 0.46 along the anchor.
+    x[k, 1:] = [0.6 * c0 * math.cos(h0), 0.6 * c0 * math.sin(h0)]
+    assert radial.identity(x.ravel()).min() < 0
+    assert chroma.identity(x.ravel()).min() >= -1e-9
+    with pytest.raises(ValueError):
+        tf.Problem(family, thresholds, floor="tangent")
 
 
 def test_universal_chromatic_axis_is_orange_azure():
