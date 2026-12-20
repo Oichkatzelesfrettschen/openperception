@@ -44,11 +44,14 @@ achromat-style pairs) and the multi-model sweep.
 |---|---|---|---|
 | OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
 | Dracula | hue band 45°, ceiling 1.5 times | 0.180 | holds (needs 30° or more) |
-| Catppuccin | hue band 45°, ceiling 2.5 times | 0.154 | **fails**: predicted 20° or less |
-| Consensus of the three | hue band 45°, ceiling 2.0 times | 0.209 | no prediction |
+| Catppuccin | hue band 45°, ceiling 2.5 times | 0.158 | **fails**: predicted 20° or less |
+| Consensus of the three | hue band 45°, ceiling 4.0 times | 0.219 | no prediction |
 
 The identity levels widen hue band and chroma ceiling together, strictest
-first. The first sweep, with the hue band alone, found Catppuccin feasible at
+first. The chroma ceiling bounds the full Oklab chroma; an earlier build
+bounded only the component along the anchor hue, which let a role 45° off
+its anchor reach 1.41 times the ceiling, and a test now holds each committed
+spec to its recorded level. The first sweep, with the hue band alone, found Catppuccin feasible at
 30°; adding the chroma ceiling to keep it pastel moved the strictest
 feasible level to 45° with a 2.5 times ceiling.
 
@@ -100,11 +103,13 @@ Consequences:
   Catppuccin's mauve (307°), teal (184°) and green (138°), sit near survival
   minima; their ports move those colors by up to 45° and change lightness
   tiers to stay apart.
-- The consensus of the three families lands at keyword 310°, type 182° and
-  function 148°, all near minima; its port needs the widest moves (distance
-  0.209) and turns its type role to a saturated green. A palette that meets
-  every dichromat in the middle sits on the orange-azure axis, not at the
-  average of the families.
+- The consensus of the three families is a negative result. Its anchors land
+  at keyword 310°, type 182° and function 148°, all near survival minima, and
+  the projection reaches the floors only at the loosest identity level: the
+  type role leaves teal for a saturated green (#2aff03, Oklab chroma 0.29),
+  the most saturated color of any port, at distance 0.219. Averaging the
+  families moves their roles toward the hues dichromats lose; a palette that
+  meets every observer in the middle sits on the orange-azure axis instead.
 - Lightness carries everything for an achromat. Seven text roles between
   Oklab L 0.67 (7:1 on black) and 0.92 (the glare cap) leave at most 0.046
   between neighbors, below any useful floor; typography supplies the missing
@@ -117,19 +122,26 @@ Consequences:
 
 ## Independent recomputation
 
-colour-science 0.4.7, with its own Machado 2009 matrices and Oklab conversion,
-reproduces the repository's worst code-role separation to 1e-4 for every
-palette and deficiency, with the same worst pair. In CAM16-UCS (Li et al.
-2017; average surround, L_A 64/π × 0.2, Y_b 20), the worst simulated pairs
-measure ΔE′ 11.3 to 16.5.
+`tools/terminal_palette_crosscheck.py` recomputes each palette's worst
+code-role pair with colour-science 0.4.7, using its own Machado 2009 matrices
+and Oklab conversion and nothing from the repository's simulation path. Its
+Oklab separations match `terminal_palette.py check` to 2e-4 for every palette
+and deficiency, with the same worst pair, and a test holds them to that
+tolerance. It also reports CAM16-UCS (Li et al. 2017; average surround,
+adapting luminance 64/π × 0.2 cd/m², background 20), where the worst
+simulated pairs measure ΔE′ 11.5 to 16.5. The two spaces name the same worst
+pair in 4 of 15 palette-deficiency cells: CAM16-UCS compresses colorfulness
+logarithmically (M′ = ln(1 + 0.0228 M) / 0.0228), so the pair that clears the
+Oklab floor by the smallest margin is often not the pair closest in
+CAM16-UCS.
 
 | Palette | Protan | Deutan | Tritan | Worst CAM16-UCS ΔE′ |
 |---|---|---|---|---|
 | OpenPerception OLED Daltonized | 0.1175 | 0.1146 | 0.1132 | 14.05 |
 | OpenPerception OLED Daltonized Soft | 0.1140 | 0.1026 | 0.1017 | 11.97 |
 | Dracula Daltonized OLED | 0.1015 | 0.1031 | 0.1085 | 13.42 |
-| Catppuccin Daltonized OLED | 0.1035 | 0.1058 | 0.1052 | 11.88 |
-| Consensus Daltonized OLED | 0.1031 | 0.1018 | 0.1064 | 11.26 |
+| Catppuccin Daltonized OLED | 0.1013 | 0.1041 | 0.1034 | 11.50 |
+| Consensus Daltonized OLED | 0.1035 | 0.1035 | 0.1116 | 12.15 |
 
 ## Hypercomplex encodings
 
@@ -160,7 +172,7 @@ implement it.
 | NumPy | vectorized simulation and Oklab arithmetic |
 | scipy.optimize (SLSQP) | constrained projection in `terminal_palette_family.py build`; development dependency |
 | Pillow | preview rendering |
-| colour-science 0.4.7 | independent recomputation and CAM16-UCS distances; not a repository dependency |
+| colour-science 0.4.7 | `terminal_palette_crosscheck.py`: independent recomputation and CAM16-UCS distances; optional, its test skips without it |
 
 ## Prior work
 
