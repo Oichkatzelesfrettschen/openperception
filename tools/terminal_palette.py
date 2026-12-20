@@ -268,6 +268,26 @@ def check(spec: dict) -> list[Finding]:
                 Finding(f"diff-syntax/{key}/{name}", status, role, c, floor)
             )
 
+    # Typography is the achromat channel: roles that share a font style must
+    # differ in gray level, since luminance is all an achromat sees.
+    floor = t.get("minAchromatDistance")
+    if floor is not None:
+        roles = spec["codeRoles"]
+        for (na, ra), (nb, rb) in itertools.combinations(roles.items(), 2):
+            if (bool(ra.get("bold")), bool(ra.get("italic"))) != (
+                bool(rb.get("bold")),
+                bool(rb.get("italic")),
+            ):
+                continue
+            gap = abs(
+                relative_luminance(ra["color"]) ** (1 / 3)
+                - relative_luminance(rb["color"]) ** (1 / 3)
+            )
+            status = "PASS" if gap >= floor else "FAIL"
+            findings.append(
+                Finding(f"achromat-style/{na}~{nb}", status, "", gap, floor)
+            )
+
     for added, removed in DIFF_LEVELS:
         for mode in VISION_MODES:
             d = cvd_distance(spec["diff"][added], spec["diff"][removed], mode)
