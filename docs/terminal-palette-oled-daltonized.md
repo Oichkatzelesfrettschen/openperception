@@ -21,27 +21,45 @@ blocks read, whatever Claude Code theme is active.
 - **Separation.** For each group of colors that shares a screen (the eight
   code roles, the six Claude Code ANSI roles plus the foreground, and the six
   base ANSI hues) it takes the minimum pairwise Oklab distance under normal
-  vision and under protan, deutan and tritan dichromacy simulated with the
-  Machado 2009 matrices at severity 1.0. The floor is 0.10.
+  vision and under protan, deutan and tritan dichromacy simulated two ways:
+  the Machado 2009 matrices at severity 1.0, and the Brettel 1997 half-plane
+  projections, the tritan reference in DaltonLens. The floor is 0.10.
 - **Contrast.** WCAG 2 contrast against the background: 7:1 for text roles,
   4.5:1 for dim roles (comments) and ANSI slots, and at most 18:1 to limit
-  glare and halation on a black panel.
-- **Diffs.** Foreground contrast on each diff background (4.5:1) and the added
-  versus removed background distance under each simulation (0.10).
+  glare and halation on a black panel. The role floors hold again after each
+  dichromat simulation, because protan vision darkens long-wavelength colors.
+- **Diffs.** Foreground contrast on each diff background (4.5:1). Every code
+  role on every diff background, since delta and Claude Code draw syntax there
+  (4.5:1 for text roles, 3:1 for dim roles). The added versus removed
+  distance at the line, dimmed and word levels under each simulation (0.10).
+
+`tools/terminal_palette_sweep.py` extends the separation check to partial
+severities (Machado 2009 and Brettel 1997 from 0.05 to 1.0), Viénot 1999,
+achromatopsia and blue-cone monochromacy;
+`docs/terminal-palette-cvd-falsification.md` records why.
 
 The floor of 0.10 sits below the 0.15 of GATE-003 in
 `tools/validators/cvd.py`, which judges two or three UI roles. Eight text
 colors that all clear 7:1 on black leave less room: the search below reached
-0.110 at best. Font style carries the redundant cue that SC 1.4.1 asks for:
+0.113 across every model. Font style carries the redundant cue that SC 1.4.1 asks for:
 keywords are bold and comments italic in every output that supports styles.
 
 ## Result (measured with `python3 tools/terminal_palette.py check`)
 
-| Group | Normal | Protan | Deutan | Tritan |
-|---|---|---|---|---|
-| Code roles | 0.121 | 0.110 | 0.110 | 0.110 |
-| Claude Code ANSI roles | 0.121 | 0.110 | 0.111 | 0.110 |
-| Base ANSI hues | 0.124 | 0.113 | 0.112 | 0.110 |
+| Group | Normal | Machado protan | Machado deutan | Machado tritan | Brettel protan | Brettel deutan | Brettel tritan |
+|---|---|---|---|---|---|---|---|
+| Code roles | 0.130 | 0.117 | 0.115 | 0.113 | 0.115 | 0.114 | 0.113 |
+| Claude Code ANSI roles | 0.131 | 0.121 | 0.115 | 0.113 | 0.115 | 0.115 | 0.113 |
+| Base ANSI hues | 0.131 | 0.114 | 0.115 | 0.113 | 0.115 | 0.115 | 0.113 |
+
+- Lowest text contrast under simulation: 7.07:1 (number, Brettel protan).
+- Lowest dim-role contrast under simulation: 4.64:1 (comment, Brettel deutan).
+- Lowest syntax contrast on a diff background: 4.86:1 (number on
+  diffRemovedWord) and 3.07:1 for comments.
+- Lowest added~removed distance: 0.123 (dimmed level, Brettel tritan).
+- Under achromatopsia (luminance only), several role pairs sit 0.005 apart,
+  and no palette within these contrast floors reaches 0.10; bold keywords and
+  italic comments carry the cue that does not depend on hue.
 
 The earlier GNOME Console palette "Dracula OLED Daltonized" measures 0.056 for
 keyword against decorator under tritan simulation, and its strings reach
@@ -49,11 +67,16 @@ keyword against decorator under tritan simulation, and its strings reach
 
 ## How the colors were chosen
 
-A seeded random search, then local refinement in OKLCH, maximized the minimum
-pairwise distance across the four vision modes under per-role hue windows,
-chroma floors, a lightness cap of 0.90 against glare, a neutral foreground and
-the contrast floors above. The search is exploratory: the spec records its
-output, and the check, not the search, is the acceptance test.
+`tools/terminal_palette_search.py roles` runs a seeded hill climb in OKLCH.
+It maximizes the worst pairwise distance over normal vision, Machado 2009 at
+severities 0.1 to 1.0, Viénot 1999 and Brettel 1997 at severities 0.5 and 1.0.
+Its constraints are the contrast floors above, held for normal and simulated
+vision with a 1 percent margin; a lightness cap against glare; and a neutral
+foreground. `tools/terminal_palette_search.py diff` grids hue pairs at fixed
+lightness for the diff backgrounds. The search is exploratory: the spec records
+its output, and the check, not the search, is the acceptance test. The first
+palette came from a search under Machado 2009 at severity 1.0 alone and failed
+Brettel 1997 tritan at 0.092; the test suite keeps it as a known-bad input.
 
 ## Outputs
 
@@ -76,6 +99,9 @@ colors drift from the spec. The mod's own tests run with
   Simulation of Color Vision Deficiency", IEEE TVCG 15(6), 2009; the matrices
   equal `machado_2009_matrices[...][10]` in
   `algorithms/DaltonLens-Python/daltonlens/simulate.py` (checked by test).
+- Brettel, Viénot and Mollon, "Computerized simulation of color appearance
+  for dichromats", JOSA A 14(10), 1997; the linear-RGB projections equal
+  `Simulator_Brettel1997` in the same file (checked by test).
 - Björn Ottosson, "A perceptual color space for image processing" (Oklab),
   2020; the conversion matches `tools/okcolor.py`.
 - WCAG 2.2 SC 1.4.1, 1.4.3 and 1.4.6, as listed in

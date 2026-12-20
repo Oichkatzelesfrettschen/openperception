@@ -4,6 +4,11 @@ Prediction recorded before the first run: the committed spec passes every
 check (minimum simulated code-role distance 0.110 against a 0.10 floor), and
 the earlier GNOME Console palette "Dracula OLED Daltonized" fails the
 claude-ansi-roles tritan check (keyword~decorator, 0.056).
+
+The falsification record (docs/terminal-palette-cvd-falsification.md) then
+found that palette failing Brettel 1997 tritan at 0.092; the Brettel modes,
+simulated contrast and diff-syntax checks guard that failure class, and
+MACHADO_ONLY_PALETTE pins it.
 """
 
 import json
@@ -39,6 +44,57 @@ EARLIER_LIVERY = [
 ]
 
 
+# The palette searched under Machado 2009 at severity 1.0 alone.
+MACHADO_ONLY_PALETTE = {
+    "ansi": [
+        "#000000",
+        "#e88224",
+        "#aee2a6",
+        "#f3e205",
+        "#4674fd",
+        "#bf7ec7",
+        "#40f9fe",
+        "#b2b3af",
+        "#7e7b79",
+        "#fa9c52",
+        "#c2f1bb",
+        "#f9ef81",
+        "#75c6ff",
+        "#d69add",
+        "#a4fcfe",
+        "#e8e8e8",
+    ],
+    "roles": {
+        "keyword": "#75c6ff",
+        "type": "#40f9fe",
+        "function": "#f3e205",
+        "string": "#e88224",
+        "number": "#bf7ec7",
+        "constant": "#aee2a6",
+        "comment": "#7e7b79",
+        "plain": "#b2b3af",
+    },
+    "diff": {
+        "diffAdded": "#092f52",
+        "diffAddedDimmed": "#0a2036",
+        "diffAddedWord": "#064172",
+        "diffRemoved": "#4a2003",
+        "diffRemovedDimmed": "#321707",
+        "diffRemovedWord": "#672d00",
+    },
+}
+
+
+def machado_only_spec(spec: dict) -> dict:
+    bad = json.loads(json.dumps(spec))
+    bad["ansi"] = MACHADO_ONLY_PALETTE["ansi"]
+    bad["foreground"] = MACHADO_ONLY_PALETTE["roles"]["plain"]
+    for name, color in MACHADO_ONLY_PALETTE["roles"].items():
+        bad["codeRoles"][name]["color"] = color
+    bad["diff"] = dict(MACHADO_ONLY_PALETTE["diff"])
+    return bad
+
+
 @pytest.fixture()
 def spec():
     return tp.load_spec()
@@ -58,6 +114,17 @@ def test_earlier_livery_fails_tritan_code_roles(spec):
     assert tritan.status == "FAIL"
     assert tritan.detail == "keyword~decorator"
     assert tritan.value == pytest.approx(0.056, abs=0.002)
+
+
+def test_machado_only_palette_fails_brettel_tritan(spec):
+    findings = {f.check: f for f in tp.check(machado_only_spec(spec))}
+    assert findings["code-roles/tritan"].status == "PASS"
+    brettel = findings["code-roles/brettel-tritan"]
+    assert brettel.status == "FAIL"
+    assert brettel.detail == "function~constant"
+    assert brettel.value == pytest.approx(0.092, abs=0.002)
+    assert findings["contrast-protan/string"].status == "FAIL"
+    assert findings["diff-syntax/diffAddedWord/number"].status == "FAIL"
 
 
 def test_identical_colors_have_zero_distance():
@@ -87,6 +154,23 @@ def test_matrices_match_daltonlens():
     for name, deficiency in table.items():
         reference = simulate.machado_2009_matrices[deficiency][10]
         assert np.allclose(np.array(tp.MACHADO_2009_FULL[name]), reference)
+
+
+def test_brettel_matches_daltonlens():
+    simulate = pytest.importorskip("daltonlens.simulate")
+    np = pytest.importorskip("numpy")
+    sim = simulate.Simulator_Brettel1997()
+    rng = np.random.default_rng(3)
+    colors = rng.random((64, 3)).astype(np.float32)
+    for name in ("protan", "deutan", "tritan"):
+        deficiency = getattr(simulate.Deficiency, name.upper())
+        reference = sim._simulate_dichromacy_linear_rgb(
+            colors.reshape(1, -1, 3).copy(), deficiency
+        )[0]
+        ours = np.array(
+            [tp.simulate(tuple(float(v) for v in c), f"brettel-{name}") for c in colors]
+        )
+        assert np.allclose(ours, np.clip(reference, 0.0, 1.0), atol=2e-4)
 
 
 def test_claude_theme_emitter(spec):

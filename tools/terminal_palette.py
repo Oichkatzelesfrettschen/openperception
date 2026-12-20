@@ -56,7 +56,68 @@ MACHADO_2009_FULL: dict[str, tuple[tuple[float, float, float], ...]] = {
     ),
 }
 
-VISION_MODES = ("normal", "protan", "deutan", "tritan")
+# Brettel, Viénot and Mollon (1997), two half-plane projections chosen by the
+# sign of a separation-plane normal; linear-RGB forms of the values that
+# Simulator_Brettel1997 in algorithms/DaltonLens-Python/daltonlens/simulate.py
+# computes (Smith-Pokorny LMS, sRGB white as the neutral axis). The model is
+# the tritan reference there; Machado 2009 alone passed a palette whose
+# Brettel tritan separation was 0.092.
+BRETTEL_1997: dict[str, dict[str, tuple]] = {
+    "protan": {
+        "t1": (
+            (0.149803, 1.195478, -0.345281),
+            (0.107645, 0.848638, 0.043717),
+            (0.003837, -0.005395, 1.001558),
+        ),
+        "t2": (
+            (0.145700, 1.161718, -0.307418),
+            (0.108164, 0.852913, 0.038923),
+            (0.003855, -0.005243, 1.001387),
+        ),
+        "n": (0.000478, 0.003930, -0.004408),
+    },
+    "deutan": {
+        "t1": (
+            (0.364774, 0.863811, -0.228585),
+            (0.262937, 0.642445, 0.094617),
+            (-0.020062, 0.027281, 0.992781),
+        ),
+        "t2": (
+            (0.372985, 0.881658, -0.254643),
+            (0.259539, 0.635058, 0.105404),
+            (-0.019803, 0.027845, 0.991958),
+        ),
+        "n": (-0.002810, -0.006109, 0.008919),
+    },
+    "tritan": {
+        "t1": (
+            (1.012773, 0.135485, -0.148257),
+            (-0.012433, 0.868121, 0.144312),
+            (0.075891, 0.805002, 0.119107),
+        ),
+        "t2": (
+            (0.936781, 0.189790, -0.126571),
+            (0.061537, 0.815260, 0.123203),
+            (-0.375624, 1.127665, 0.247958),
+        ),
+        "n": (0.039015, -0.027881, -0.011134),
+    },
+}
+
+VISION_MODES = (
+    "normal",
+    "protan",
+    "deutan",
+    "tritan",
+    "brettel-protan",
+    "brettel-deutan",
+    "brettel-tritan",
+)
+DIFF_LEVELS = (
+    ("diffAdded", "diffRemoved"),
+    ("diffAddedDimmed", "diffRemovedDimmed"),
+    ("diffAddedWord", "diffRemovedWord"),
+)
 BASE_HUES = ("red", "green", "yellow", "blue", "magenta", "cyan")
 
 
@@ -77,7 +138,12 @@ def linear_rgb(hex_color: str) -> tuple[float, float, float]:
 def simulate(lin: tuple[float, float, float], mode: str) -> tuple[float, float, float]:
     if mode == "normal":
         return lin
-    m = MACHADO_2009_FULL[mode]
+    if mode.startswith("brettel-"):
+        p = BRETTEL_1997[mode.removeprefix("brettel-")]
+        side = sum(n * v for n, v in zip(p["n"], lin, strict=True))
+        m = p["t1"] if side >= 0 else p["t2"]
+    else:
+        m = MACHADO_2009_FULL[mode]
     out = tuple(
         m[i][0] * lin[0] + m[i][1] * lin[1] + m[i][2] * lin[2] for i in range(3)
     )
@@ -103,9 +169,19 @@ def cvd_distance(hex_a: str, hex_b: str, mode: str) -> float:
     return math.dist(pa, pb)
 
 
+def luminance(lin: tuple[float, float, float]) -> float:
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
 def relative_luminance(hex_color: str) -> float:
-    r, g, b = linear_rgb(hex_color)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return luminance(linear_rgb(hex_color))
+
+
+def simulated_contrast(hex_color: str, bg: str, mode: str) -> float:
+    la = luminance(simulate(linear_rgb(hex_color), mode))
+    lb = luminance(simulate(linear_rgb(bg), mode))
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
 
 
 def contrast_ratio(hex_a: str, hex_b: str) -> float:
@@ -163,6 +239,12 @@ def check(spec: dict) -> list[Finding]:
         c = contrast_ratio(color, bg)
         status = "PASS" if floor <= c <= t["maxContrast"] else "FAIL"
         findings.append(Finding(f"contrast/{name}", status, color, c, floor))
+        for mode in VISION_MODES[1:]:
+            sc = simulated_contrast(color, bg, mode)
+            status = "PASS" if sc >= floor else "FAIL"
+            findings.append(
+                Finding(f"contrast-{mode}/{name}", status, color, sc, floor)
+            )
 
     for slot, color in enumerate(spec["ansi"][1:], start=1):
         c = contrast_ratio(color, bg)
@@ -177,19 +259,28 @@ def check(spec: dict) -> list[Finding]:
         findings.append(
             Finding(f"diff-text/{key}", status, color, c, t["minDiffTextContrast"])
         )
-
-    for mode in VISION_MODES:
-        d = cvd_distance(spec["diff"]["diffAdded"], spec["diff"]["diffRemoved"], mode)
-        status = "PASS" if d >= t["minCvdDistance"] else "FAIL"
-        findings.append(
-            Finding(
-                f"diff-added-removed/{mode}",
-                status,
-                "added~removed",
-                d,
-                t["minCvdDistance"],
+        # delta and Claude Code draw syntax colors over the diff backgrounds.
+        for name, role in role_colors(spec).items():
+            floor = t["minDiffDimContrast"] if name in dim else t["minDiffTextContrast"]
+            c = contrast_ratio(role, color)
+            status = "PASS" if c >= floor else "FAIL"
+            findings.append(
+                Finding(f"diff-syntax/{key}/{name}", status, role, c, floor)
             )
-        )
+
+    for added, removed in DIFF_LEVELS:
+        for mode in VISION_MODES:
+            d = cvd_distance(spec["diff"][added], spec["diff"][removed], mode)
+            status = "PASS" if d >= t["minCvdDistance"] else "FAIL"
+            findings.append(
+                Finding(
+                    f"diff-added-removed/{added}/{mode}",
+                    status,
+                    f"{added}~{removed}",
+                    d,
+                    t["minCvdDistance"],
+                )
+            )
     return findings
 
 
