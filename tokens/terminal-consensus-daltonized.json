@@ -1,0 +1,287 @@
+{
+  "name": "Consensus Daltonized OLED",
+  "schemaVersion": 1,
+  "description": "The code roles where the source families meet in the middle, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
+  "background": "#000000",
+  "foreground": "#eae4d6",
+  "ansi": [
+    "#000000",
+    "#e06351",
+    "#e3bf95",
+    "#6df400",
+    "#8bc510",
+    "#6c97ff",
+    "#f683ba",
+    "#eae4d6",
+    "#707995",
+    "#ee8271",
+    "#f6d6b2",
+    "#abff89",
+    "#6c97ff",
+    "#8db0ff",
+    "#ffa5ce",
+    "#e4e4e4"
+  ],
+  "codeRoles": {
+    "keyword": {
+      "color": "#6c97ff",
+      "bold": true
+    },
+    "type": {
+      "color": "#6df400",
+      "italic": true
+    },
+    "function": {
+      "color": "#8bc510"
+    },
+    "string": {
+      "color": "#e3bf95"
+    },
+    "number": {
+      "color": "#b0966a"
+    },
+    "constant": {
+      "color": "#f683ba",
+      "italic": true
+    },
+    "comment": {
+      "color": "#707995",
+      "italic": true
+    },
+    "plain": {
+      "color": "#eae4d6"
+    }
+  },
+  "claudeAnsiRoles": {
+    "keyword": 12,
+    "type": 6,
+    "number+comment": 2,
+    "string": 1,
+    "function": 3,
+    "decorator": 8
+  },
+  "diff": {
+    "diffAdded": "#082845",
+    "diffRemoved": "#401a08",
+    "diffAddedDimmed": "#06193b",
+    "diffRemovedDimmed": "#360704",
+    "diffAddedWord": "#16324d",
+    "diffRemovedWord": "#49260b"
+  },
+  "claudeUi": {
+    "claude": "#bd93f9",
+    "inactive": "#7b86b8",
+    "subtle": "#343746",
+    "suggestion": "#8be9fd",
+    "permission": "#bd93f9",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#12131a",
+    "userMessageBackgroundHover": "#1c1e29",
+    "bashMessageBackgroundColor": "#161018",
+    "memoryBackgroundColor": "#10181a",
+    "selectionBg": "#44475a",
+    "composerSidebarBackground": "#08080c",
+    "success": "#56B4E9",
+    "error": "#D55E00",
+    "warning": "#F0E442",
+    "rate_limit_fill": "#56B4E9",
+    "rate_limit_empty": "#343746",
+    "briefLabelYou": "#8be9fd",
+    "briefLabelClaude": "#bd93f9"
+  },
+  "thresholds": {
+    "minCvdDistance": 0.1,
+    "minTextContrast": 7,
+    "minDimContrast": 4.5,
+    "maxContrast": 18,
+    "minDiffTextContrast": 4.5,
+    "minDiffDimContrast": 3,
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "simulation": {
+    "models": [
+      "Machado2009",
+      "Brettel1997"
+    ],
+    "severity": 1,
+    "deficiencies": [
+      "protan",
+      "deutan",
+      "tritan"
+    ],
+    "sweep": "tools/terminal_palette_sweep.py adds Machado and Brettel at severities 0.05 to 1.0, Viénot 1999, achromat and blue-cone monochromacy"
+  },
+  "anchor": {
+    "family": "Consensus of Dracula, Catppuccin, OpenPerception OLED",
+    "merge": "mean Oklab lightness and chroma of the dark flavors, chroma-weighted circular mean hue",
+    "weights": {
+      "lightness": 1.0,
+      "chroma": 2.0,
+      "hue": 4.0
+    },
+    "hueBand": 45.0,
+    "chromaCeiling": [
+      2.0,
+      0.06
+    ],
+    "bandsTried": [
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "worstConstraint": -0.05054
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "worstConstraint": -0.03242
+      },
+      {
+        "hueBand": 10.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "worstConstraint": -0.11033
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "worstConstraint": -0.01078
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          1.5,
+          0.04
+        ],
+        "worstConstraint": -0.02395
+      },
+      {
+        "hueBand": 20.0,
+        "chromaCeiling": [
+          4.0,
+          0.2
+        ],
+        "worstConstraint": -0.04079
+      },
+      {
+        "hueBand": 30.0,
+        "chromaCeiling": [
+          2.5,
+          0.08
+        ],
+        "worstConstraint": -0.0105
+      },
+      {
+        "hueBand": 45.0,
+        "chromaCeiling": [
+          2.0,
+          0.06
+        ],
+        "worstConstraint": 6e-05
+      }
+    ],
+    "identity": "anchor chroma 0.05 or more: hue within the band, chroma from 0.5 of the anchor to the chroma ceiling, max(scale times the anchor, anchor plus addend); below it: chroma at most max(0.03, anchor)",
+    "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
+    "start": 7,
+    "maxIterations": 400,
+    "distance": 0.20943,
+    "roles": {
+      "keyword": {
+        "source": "keyword",
+        "anchor": "#ca95ef",
+        "deltaEOk": 0.1303
+      },
+      "type": {
+        "source": "type",
+        "anchor": "#92f1e1",
+        "deltaEOk": 0.2093
+      },
+      "function": {
+        "source": "function",
+        "anchor": "#7bde8d",
+        "deltaEOk": 0.0999
+      },
+      "string": {
+        "source": "string",
+        "anchor": "#d8ce6f",
+        "deltaEOk": 0.0711
+      },
+      "number": {
+        "source": "number",
+        "anchor": "#e8a383",
+        "deltaEOk": 0.1036
+      },
+      "constant": {
+        "source": "constant",
+        "anchor": "#fd9ac1",
+        "deltaEOk": 0.0536
+      },
+      "comment": {
+        "source": "comment",
+        "anchor": "#76819e",
+        "deltaEOk": 0.026
+      },
+      "plain": {
+        "source": "plain",
+        "anchor": "#ccdbe9",
+        "deltaEOk": 0.0567
+      }
+    }
+  },
+  "provenance": "tools/terminal_palette_family.py consensus, then build; anchor merge, identity level and distance under \"anchor\"."
+}

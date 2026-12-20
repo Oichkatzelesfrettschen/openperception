@@ -1,0 +1,34 @@
+{
+  "name": "Catppuccin Daltonized OLED",
+  "foreground": "#efdcfc",
+  "roles": {
+    "keyword": {
+      "color": "#c6affd",
+      "bold": true
+    },
+    "type": {
+      "color": "#ffc401",
+      "italic": true
+    },
+    "function": {
+      "color": "#7c92ff"
+    },
+    "string": {
+      "color": "#31d799"
+    },
+    "number": {
+      "color": "#f49233"
+    },
+    "constant": {
+      "color": "#bf8eba",
+      "italic": true
+    },
+    "comment": {
+      "color": "#797692",
+      "italic": true
+    },
+    "plain": {
+      "color": "#efdcfc"
+    }
+  }
+}
