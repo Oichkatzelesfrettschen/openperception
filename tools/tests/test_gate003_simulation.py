@@ -9,6 +9,7 @@ mono variants get no simulated checks.
 
 import itertools
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -55,11 +56,21 @@ def test_ciede2000_matches_sharma_reference(lab1, lab2, expected):
 
 
 def test_thresholds_match_spec():
-    assert SIMULATED_DE2000_THRESHOLDS == {
-        "protan": 10.0,
-        "deutan": 10.0,
-        "tritan": 8.0,
+    # Reads each Brettel discriminability threshold from the GATE-003 block of
+    # the spec, so a change to either side fails here.
+    spec = (
+        Path(__file__).resolve().parents[2] / "specs" / "VALIDATORS_FRAMEWORK.md"
+    ).read_text(encoding="utf-8")
+    block = spec[spec.index("cvd_gate:") : spec.index("non_color_redundancy")]
+    found = {
+        name: float(threshold)
+        for name, threshold in re.findall(
+            r"name: (protan|deutan|tritan)_discriminability\n(?:.*\n)*?\s+threshold: ([0-9.]+)",
+            block,
+        )
     }
+    assert found == SIMULATED_DE2000_THRESHOLDS
+    assert found == {"protan": 10.0, "deutan": 10.0, "tritan": 8.0}
 
 
 # One confusion pair per deficiency: each collapses under its own simulation
