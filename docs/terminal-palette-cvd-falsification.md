@@ -42,20 +42,20 @@ Predictions:
 - **Syntax colors on diff backgrounds** fall below 4.5:1 on the word-level backgrounds: number at 3.50:1, string at 3.81:1, comment at 2.49:1. The first check tested the foreground alone. delta and Claude Code draw syntax colors on these backgrounds.
 - **The dimmed diff backgrounds** (diffAddedDimmed~diffRemovedDimmed) sit at 0.083 to 0.100 across the models.
 - **Achromatopsia fails, as predicted, and the cause is structural.** At 7:1 on black a role needs Y ≥ 0.30, or Oklab L ≥ 0.67, and the 18:1 glare cap holds Y ≤ 0.85, or L ≤ 0.95. Seven text roles in an L range of 0.28 leave at most 0.046 between neighbors, so no palette under these thresholds reaches 0.10 on lightness alone. Bold on keywords and italic on comments are the only cues that do not depend on hue.
-- **Blue-cone monochromacy passes (0.122), and the prediction of failure was wrong.** `Simulator_BCM` has rank 2 and keeps luminance and the S-cone signal. A pair that differs only along L/M at equal luminance and S collapses to 2e-6. The palette's roles differ in luminance and in S, which explains the pass. The repository added this model, and no human-observer data in this repository calibrate it.
+- **Blue-cone monochromacy passes (0.122), and the prediction of failure was wrong.** `Simulator_BCM` has rank 2 and keeps luminance and the S-cone signal. A pair inside sRGB that differs only along L/M at equal luminance and S (0.217 apart for normal vision) collapses to 1e-6. The palette's roles differ in luminance and in S, which explains the pass. The repository added this model, and no human-observer data in this repository calibrate it.
 
 ## GATE-003 runs without simulation
 
-`specs/VALIDATORS_FRAMEWORK.md` defines the GATE-003 rule as a distance between simulated colors, using Brettel 1997 protan, deutan and tritan. `tools/validators/cvd.py` computes plain Oklab distance between each variant's colors, with no simulation. Running the same pairs through simulation gives:
+`specs/VALIDATORS_FRAMEWORK.md` defines the GATE-003 rule as CIEDE2000 between Brettel 1997 simulated colors: at least 10 for protan and deutan, at least 8 for tritan. `tools/validators/cvd.py` computes Oklab distance between each variant's unsimulated colors. The CIEDE2000 implementation used here matches the Sharma, Wu and Dalal (2005) test pairs to 1e-4. The spec's rule, applied to each variant under its own deficiency:
 
-| Pair | Unsimulated | Simulated, for the variant's own viewer |
+| Pair | Gate today (unsimulated Oklab) | Spec rule (Brettel CIEDE2000) |
 |---|---|---|
-| protan/primary-vs-accent and protan/danger-vs-ally | 0.265 PASS | 0.095 (Machado and Brettel protan), below 0.15 |
-| tritan/interactable-vs-disabled | 0.204 PASS | 0.113 (Machado tritan), 0.114 (Brettel tritan), below 0.15 |
-| default/primary-vs-accent | 0.251 PASS | 0.054 (Machado protan) |
-| deutan/progress-vs-disabled | 0.213 PASS | 0.154 to 0.158, in the warn band |
+| protan/primary-vs-accent and protan/danger-vs-ally | 0.265 PASS | 8.9, below 10 |
+| tritan/interactable-vs-disabled | 0.204 PASS | 13.4, passes 8 |
+| deutan, lowest pair (primary-vs-accent) | 0.247 PASS | 17.7, passes 10 |
+| default/primary-vs-accent (no variant applies) | 0.251 PASS | 7.1 under protan |
 
-The gate passes token variants that fail for the viewers they serve.
+Under the spec's rule, only the protan variant's primary and accent pair fails. Applying the Oklab floor of 0.15 to simulated colors, a rule neither file states, would also flag tritan interactable-vs-disabled (0.114). The gate passes the protan variant, which fails for the viewers it serves. The fix lands separately: the gate gains the simulated check, and the protan accentStrong moves to #BF3185.
 
 ## Changes to `tools/terminal_palette.py check`
 
