@@ -55,7 +55,7 @@ Predictions:
 | deutan, lowest pair (primary-vs-accent) | 0.247 PASS | 17.7, passes 10 |
 | default/primary-vs-accent (no variant applies) | 0.251 PASS | 7.1 under protan |
 
-Under the spec's rule, only the protan variant's primary and accent pair fails. Applying the Oklab floor of 0.15 to simulated colors, a rule neither file states, would also flag tritan interactable-vs-disabled (0.114). The gate passes the protan variant, which fails for the viewers it serves. The fix lands separately: the gate gains the simulated check, and the protan accentStrong moves to #BF3185.
+Under the spec's rule, only the protan variant's primary and accent pair fails. Applying the Oklab floor of 0.15 to simulated colors, a rule neither file states, would also flag tritan interactable-vs-disabled (0.114). The gate passes the protan variant, which fails for the viewers it serves. The fix lands separately: the gate gains the simulated check, and the protan primaryStrong moves to #281F97.
 
 ## Changes to `tools/terminal_palette.py check`
 
