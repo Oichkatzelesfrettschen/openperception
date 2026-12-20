@@ -62,11 +62,13 @@ output, and the check, not the search, is the acceptance test.
 | `claude-theme` | `tokens/terminal/claude-theme.json` | `~/.claude/themes/<slug>.json` (base `dark-daltonized`) |
 | `kgx-livery` | `tokens/terminal/kgx-livery.gvariant` | GNOME Console `custom-liveries` entry |
 | `tmtheme` | `tokens/terminal/openperception-oled-daltonized.tmTheme` | bat and delta (`~/.config/bat/themes`, then `bat cache --build`) |
-| `mod-palette` | `tokens/terminal/mod-palette.json` | a terminal mod that recolors code blocks by role |
+| `mod-palette` | `tokens/terminal/mod-palette.json` | `examples/terminal/claude-code-mod/`, a Claude Code mod that recolors reply code blocks by role |
 
-`make terminal-palette-emit` regenerates them, and
+`make terminal-palette-emit` regenerates them;
 `test_tracked_outputs_match_generator` fails when a tracked file drifts from
-the generator.
+the generator, and `test_mod_roles_match_palette` fails when the mod's role
+colors drift from the spec. The mod's own tests run with
+`claude plugin test examples/terminal/claude-code-mod`.
 
 ## Sources
 

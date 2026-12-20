@@ -127,6 +127,26 @@ def test_tracked_outputs_match_generator(spec, target, filename):
     assert tracked.read_text(encoding="utf-8") == tp.EMITTERS[target](spec)
 
 
+MOD_SOURCE = (
+    tp.ROOT / "examples" / "terminal" / "claude-code-mod" / "hooks" / "register.tsx"
+)
+
+
+def test_mod_roles_match_palette(spec):
+    import re
+
+    block = MOD_SOURCE.read_text(encoding="utf-8").split("export const ROLES = ")[1]
+    block = block.split(" as const")[0]
+    found = {
+        m.group(1): {"color": m.group(2), **({m.group(3): True} if m.group(3) else {})}
+        for m in re.finditer(
+            r'(\w+): \{\s*color: "(#[0-9a-f]{6})",?\s*(?:(bold|italic): true\s*)?\}',
+            block,
+        )
+    }
+    assert found == spec["codeRoles"]
+
+
 def test_cli_check_exit_code(spec, tmp_path, capsys):
     assert tp.main(["check"]) == 0
     bad = dict(spec)
