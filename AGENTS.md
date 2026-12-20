@@ -13,7 +13,7 @@ OpenPerception is a visual accessibility research and tools repository focused o
 - Color Vision Deficiency (CVD) simulation and accommodation
 - Neurodivergent-friendly design patterns
 - Evidence-based accessibility specifications
-- Production-ready algorithm implementations
+- Algorithm implementations with tests
 
 ---
 
