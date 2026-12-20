@@ -66,7 +66,9 @@ FAMILY_OUTPUTS = {
 
 
 @pytest.mark.parametrize("name", FAMILY_SPECS)
-@pytest.mark.parametrize("target", ["claude-theme", "kgx-livery", "tmtheme", "mod-palette"])
+@pytest.mark.parametrize(
+    "target", ["claude-theme", "kgx-livery", "tmtheme", "mod-palette"]
+)
 def test_family_outputs_match_generator(name, target):
     slug = FAMILY_OUTPUTS[name]
     filename = {
@@ -161,6 +163,7 @@ def test_consensus_votes_once_per_family():
     assert set(merged["roles"]) == set(tf.ROLE_NAMES)
     keyword = tf.anchor(merged)["keyword"]
     sources = [tf.anchor(f)[f["roles"]["keyword"]["color"]] for f in families]
+
     # On the circle: the merged hue lies on the shorter arc between the votes.
     def turn(x: float, y: float) -> float:
         return abs((math.degrees(x - y) + 180) % 360 - 180)
