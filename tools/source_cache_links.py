@@ -7,12 +7,23 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_CACHE_SUFFIX = "_source_cache.md"
-MARKDOWN_LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
-EXTERNAL_LINK_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+MARKDOWN_LINK_PATTERN = re.compile(
+    r"\[[^\]]*\]\(\s*(<[^>\n]*>|[^)\s]+)"
+    r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)"
+)
+REFERENCE_DEFINITION_PATTERN = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>\n]*>|\S+)", re.M)
+FENCED_BLOCK_PATTERN = re.compile(
+    r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S
+)
+INLINE_CODE_PATTERN = re.compile(r"(`+)(?:(?!\1).)+?\1", re.S)
+HTML_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.S)
+# A URL scheme has two or more characters, so a Windows drive letter is a path.
+EXTERNAL_LINK_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]+:")
 QUALIFYING_RESEARCH_PREFIXES = ("research/", "papers/")
 
 
@@ -43,6 +54,26 @@ def _tracked_source_cache_paths(repo_root: Path) -> list[Path]:
     )
 
 
+def _link_destinations(text: str) -> list[str]:
+    """Return the link destinations a Markdown renderer would resolve.
+
+    Code fences, code spans and HTML comments hold examples, not links, so
+    they are removed first; inline links (with or without a title or angle
+    brackets) and reference definitions both count.
+    """
+    for pattern in (FENCED_BLOCK_PATTERN, HTML_COMMENT_PATTERN, INLINE_CODE_PATTERN):
+        text = pattern.sub("", text)
+    raw = MARKDOWN_LINK_PATTERN.findall(text) + REFERENCE_DEFINITION_PATTERN.findall(
+        text
+    )
+    destinations: list[str] = []
+    for target in raw:
+        if target.startswith("<") and target.endswith(">"):
+            target = target[1:-1]
+        destinations.append(unquote(re.split(r"[#?]", target, maxsplit=1)[0]))
+    return destinations
+
+
 def _extract_repo_local_link_targets(doc_path: Path, repo_root: Path) -> list[str]:
     """Return repository-relative targets of the doc's local Markdown links.
 
@@ -54,8 +85,7 @@ def _extract_repo_local_link_targets(doc_path: Path, repo_root: Path) -> list[st
     text = doc_path.read_text(encoding="utf-8")
     root = repo_root.resolve()
     targets: list[str] = []
-    for raw_target in MARKDOWN_LINK_PATTERN.findall(text):
-        link = raw_target.split("#", 1)[0]
+    for link in _link_destinations(text):
         if not link or EXTERNAL_LINK_PATTERN.match(link):
             continue
         candidate = Path(link)
