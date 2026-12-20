@@ -24,7 +24,7 @@ Predictions:
 
 ## Method
 
-- Simulators: `algorithms/DaltonLens-Python`: Machado 2009 at severities 0.05 to 1.0 in steps of 0.05, Brettel 1997 at the same steps, Viénot 1999 at 1.0, plus the repository's `Simulator_Achromat` and `Simulator_BCM`.
+- Simulators: `algorithms/DaltonLens-Python`: Machado 2009 at severities 0.05 to 1.0 in steps of 0.05, Brettel 1997 at the same steps, Viénot 1999 at 1.0 (protan and deutan; the sweep omits its tritan, which DaltonLens leaves to Brettel 1997), plus the repository's `Simulator_Achromat` and `Simulator_BCM`.
 - Precision: float throughout, through each simulator's linear-RGB method. A first pass through the uint8 `simulate_cvd` path shifted values by up to 0.003, and these tables replace it.
 - Groups: the eight code roles; Claude Code's six ANSI code-block roles plus the foreground; the six base ANSI hues; the added and removed diff backgrounds.
 

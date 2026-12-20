@@ -2,9 +2,10 @@
 
 `tools/terminal_palette_family.py` ports a theme family to a pure-black OLED
 background under the floors that `tools/terminal_palette.py check` enforces.
-The family files in `tokens/upstream/` merge every flavor of one family:
+The family files in `tokens/upstream/` record every flavor of one family:
 Dracula (Dracula Classic and Alucard Classic), Catppuccin (Latte, Frappé,
 Macchiato and Mocha), and the adopted OpenPerception palette as its own anchor.
+The anchors merge the dark flavors; the light flavors stay as source data.
 
 ## Prediction record
 
@@ -36,11 +37,13 @@ objective alone let the keyword pink drain to gray (`#9c9c9c`).
 ## Results
 
 Built with Python 3.14, NumPy and scipy 1.18.1, eight SLSQP
-starts per identity level and floor form; every committed spec passes all 176 checks of
+starts per identity level and floor form; every family spec passes all 176 checks of
 `tools/terminal_palette.py check` (the 167 earlier checks plus the
-achromat-style pairs) and the multi-model sweep.
+achromat-style pairs) and the multi-model sweep. The decisive builds ran a
+wider procedure than the prediction record names: eight starts in place of
+six, chroma ceilings beside the hue bands, and two floor forms.
 
-| Family | Strictest level at which a start converged | Distance to anchor | Prediction |
+| Family | Strictest level at which a start converged | Objective (weighted squared distance) | Prediction |
 |---|---|---|---|
 | OpenPerception, chroma capped at 0.11 | hue band 10°, chroma ceiling 1.5 times anchor | 0.010 | holds (feasible at 10°) |
 | Dracula | hue band 30°, ceiling 1.5 times | 0.160 | holds (needs 30° or more) |
@@ -70,11 +73,14 @@ each SLSQP subproblem stays convex in that block, and it is stricter than the
 chroma form, which bounds the full Oklab chroma. Each level tries the radial
 form first, then the chroma form, and the spec records the winning form as
 `chromaFloor`. Neither form alone converges at every level the other reaches. With the
-chroma form alone, Dracula reaches a 30° band at distance 0.160, against 45°
+chroma form alone, Dracula reaches a 30° band at objective 0.160, against 45°
 and 0.180 under the radial form, while Catppuccin finds no feasible start at
 any level, although the chroma form's feasible set contains the radial
 form's. SLSQP linearizes the non-convex floor and misses points that the
-radial run reaches.
+radial run reaches. Within the first level and form that converges, the
+build keeps the start nearest the anchor; a palette at a looser level can lie
+nearer, so the result is the nearest converged palette in that priority
+order.
 
 Before the projection, the diff backgrounds reached Oklab chroma 0.191 (mean
 0.131) at hue 265°, the sRGB blue-primary corner, because the diff search
@@ -128,11 +134,11 @@ Consequences:
   at keyword 310°, type 182° and function 148°, all near survival minima, and
   the projection converges only at the loosest identity level: the
   type role leaves teal for a saturated green (#2aff03, Oklab chroma 0.29),
-  the most saturated color of any port, at distance 0.219. Averaging the
+  the most saturated color of any port, at objective 0.219. Averaging the
   families moves their roles toward the hues dichromats lose; a palette that
   meets every observer in the middle sits on the orange-azure axis instead.
 - Lightness carries everything for an achromat. Seven text roles between
-  Oklab L 0.67 (7:1 on black) and 0.92 (the glare cap) leave at most 0.046
+  Oklab L 0.67 (7:1 on black) and 0.92 (the glare cap) leave at most 0.042
   between neighbors, below any useful floor; typography supplies the missing
   channel. Keyword bold, type and constant and comment italic leave at most
   four regular roles, which the projection spaces 0.05 apart in gray level.
@@ -141,7 +147,7 @@ Consequences:
   recoloring mod), and Claude Code's fixed ANSI code-block slots carry no font
   style.
 - The adopted palette predates the achromat-style floor and fails it: held to
-  0.05, its same-style pairs type and constant (both italic) differ by 0.006
+  0.05, its same-style pairs type and constant (both regular) differ by 0.006
   in gray level, function and plain by 0.027, and string and number by
   0.034. Its spec leaves the floor unset, so `check` passes it on the 167
   earlier checks alone. The soft revision keeps its hues and passes the floor.
@@ -178,9 +184,13 @@ anchor direction. Quaternion color (Sangwine 1996; Ell and Sangwine 2007)
 gives rotations about the gray axis and a hypercomplex Fourier transform for
 images. Encoding the stacked observer coordinates as an octonion or a sedenion
 leaves every palette distance unchanged, since each norm in that sequence is
-the Euclidean norm of the coordinate vector, and dichromat simulation is a
-rank-two projection, which no unit-norm multiplication represents. The
-encodings add notation to the palette problem and no discriminating power.
+the Euclidean norm of the coordinate vector. Through the octonions, left
+multiplication by a unit element is an isometry, so it cannot represent a
+dichromat simulation, which is a rank-two projection. Sedenion left
+multiplication can be singular (the sedenions have zero divisors), so a unit
+sedenion can collapse a direction; such a map is a linear map that a matrix
+writes directly. The encodings add notation to the palette problem and no
+discriminating power.
 
 ## Contrast metrics
 
@@ -243,3 +253,25 @@ committed specs are the record, and the tests hold them to the floors.
 - Radial floor blocking tighter levels. Hypothesis: the radial chroma floor
   excludes feasible tighter levels. Confirmed for Dracula (30° in place of
   45°) and refuted for Catppuccin, which leads to the two-form search above.
+
+## Open items
+
+The second review (a free OpenCode reader on head a44f6ca) left these open,
+each true and outside the fixes made:
+
+- The identity test reads the code roles alone; the ANSI-only colors (red,
+  pink, teal and the like) meet the same band and ceiling in the optimizer
+  and carry no record that a test reads.
+- The consensus vote takes slot 1 from the first dark flavor's ANSI red in
+  place of the merged red; a rebuild changes the consensus anchors.
+- `worstConstraint` in `bandsTried` is the best margin any start reached at
+  that level and form, not the chosen start's; the chosen start meets every
+  constraint to 1e-6.
+- The family outputs have no Make target; pytest holds them to the emitter.
+- Unprobed conjectures: the worst pair may differ per observer model; two
+  roles may collapse together on a diff background, where `check` tests each
+  role against the background alone; the Claude Code ANSI group carries no
+  font style and no achromat floor; the achromat-style metric (cube-root
+  luminance) and the sweep's achromat model (Oklab L) may rank pairs
+  differently; the three Oklab implementations may drift apart; the level
+  order by summed index leaves incomparable levels unordered.
