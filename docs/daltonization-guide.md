@@ -18,7 +18,7 @@ image intended for CVD viewers to consume directly.
 
 For the repo's broader distinction between simulation, daltonization,
 recognition aids, and reconstructive color models, see the
-[Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md).
+[Color support accommodation taxonomy](color-support-accommodation-taxonomy.md).
 
 ---
 

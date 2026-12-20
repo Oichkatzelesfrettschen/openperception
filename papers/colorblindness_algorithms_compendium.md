@@ -2,9 +2,9 @@
 
 Support-mode companion docs:
 
-- [Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md)
-- [Algorithm comparison guide](/home/eirikr/Github/openperception/research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
-- [CVD research report](/home/eirikr/Github/openperception/research/colorblindness/CVD_RESEARCH_REPORT.md)
+- [Color support accommodation taxonomy](../docs/color-support-accommodation-taxonomy.md)
+- [Algorithm comparison guide](../research/colorblindness/algorithms/ALGORITHM_COMPARISON.md)
+- [CVD research report](../research/colorblindness/CVD_RESEARCH_REPORT.md)
 
 ## Table of Contents
 1. [Color Vision Simulation Algorithms](#1-color-vision-simulation-algorithms)

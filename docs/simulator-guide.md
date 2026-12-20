@@ -12,7 +12,7 @@ without requiring user testing at every iteration.
 
 In the repo's color-support taxonomy, simulation is primarily a validation
 mode, not itself an accommodation. See the
-[Color support accommodation taxonomy](/home/eirikr/Github/openperception/docs/color-support-accommodation-taxonomy.md).
+[Color support accommodation taxonomy](color-support-accommodation-taxonomy.md).
 
 ---
 

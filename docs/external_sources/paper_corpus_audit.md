@@ -27,7 +27,7 @@ See:
 
 - `papers/downloads/CANONICAL_REGISTRY.json`
 - `papers/downloads/paper_corpus_tracking.bib`
-- [Paper corpus registry](/home/eirikr/Github/openperception/docs/external_sources/paper_corpus_registry.md)
+- [Paper corpus registry](paper_corpus_registry.md)
 
 ### 2. Duplicate mirrors across canonical lanes were collapsed
 

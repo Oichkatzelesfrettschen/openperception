@@ -11,7 +11,7 @@ records fallback traces when automated PDF retrieval is blocked.
 
 Machine-readable provenance lives at:
 
-- [PROVENANCE.json](/home/eirikr/Github/openperception/papers/downloads/stereoblindness/PROVENANCE.json)
+- [PROVENANCE.json](../../papers/downloads/stereoblindness/PROVENANCE.json)
 
 ## Cached Sources
 
@@ -31,5 +31,5 @@ Machine-readable provenance lives at:
 
 ## Related Docs
 
-- [Harmonized depth accommodation guide](/home/eirikr/Github/openperception/docs/harmonized-depth-accommodation-guide.md)
-- [Primary source notes](/home/eirikr/Github/openperception/research/visual_impairments/stereoblindness/primary_source_notes.md)
+- [Harmonized depth accommodation guide](../harmonized-depth-accommodation-guide.md)
+- [Primary source notes](../../research/visual_impairments/stereoblindness/primary_source_notes.md)

@@ -59,7 +59,7 @@ cmake .. -DCMAKE_BUILD_TYPE=Release
 make
 
 # Run tests (requires ground truth images)
-./tests/test_simulation
+./test_simulation
 ```
 
 ### Development Tools
@@ -151,7 +151,7 @@ Ground truth images are stored in `tests/images/` for regression testing.
 
 ```bash
 cd algorithms/libDaltonLens/build
-./tests/test_simulation
+./test_simulation
 ```
 
 Compares C output against Python ground truth with tolerance of 1 byte difference per channel.
@@ -347,13 +347,11 @@ cd /path/to/openperception &&
   git fsck --full &&             # Should report no errors
   git status                     # Verify clean working tree
 
-# Test build artifacts
-cd algorithms/libDaltonLens/build
-./test_simulation               # Should show GOOD for all tests
+# Test build artifacts, from the repository root
+(cd algorithms/libDaltonLens/build && ./test_simulation)   # Should show GOOD for all tests
 
-# Test Python package
-cd algorithms/DaltonLens-Python
-python3 -c "from daltonlens import simulate; print('OK')"
+# Test Python package, from the repository root
+(cd algorithms/DaltonLens-Python && python3 -c "from daltonlens import simulate; print('OK')")
 ```
 
 **Emergency Memory Reclaim** (use with caution):

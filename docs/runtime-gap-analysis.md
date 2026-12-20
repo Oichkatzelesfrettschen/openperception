@@ -20,8 +20,8 @@ Today the executable core is mainly:
 
 - CVD simulation in `algorithms/DaltonLens-Python`
 - C implementation in `algorithms/libDaltonLens`
-- WCAG contrast enforcement in [contrast.py](/home/eirikr/Github/openperception/tools/validators/contrast.py)
-- token separation enforcement in [cvd.py](/home/eirikr/Github/openperception/tools/validators/cvd.py)
+- WCAG contrast enforcement in [contrast.py](../tools/validators/contrast.py)
+- token separation enforcement in [cvd.py](../tools/validators/cvd.py)
 - supporting standalone checks in `tools/contrast_check.py` and `tools/separation_check.py`
 - palette experimentation and reporting in `tools/experimental_palette_report.py`
 - semantic-role-aware CVD validation in `tools/validators/cvd.py`
@@ -35,7 +35,7 @@ realization for most of the declared architecture.
 
 ## Lacunae
 
-1. Evidence is structured in [EVIDENCE_MATRIX.md](/home/eirikr/Github/openperception/specs/EVIDENCE_MATRIX.md), but only a seeded subset is now machine-linked in [CLAIMS_RUNTIME_REGISTRY.json](/home/eirikr/Github/openperception/specs/CLAIMS_RUNTIME_REGISTRY.json); most claims remain outside runtime coverage.
+1. Evidence is structured in [EVIDENCE_MATRIX.md](../specs/EVIDENCE_MATRIX.md), but only a seeded subset is now machine-linked in [CLAIMS_RUNTIME_REGISTRY.json](../specs/CLAIMS_RUNTIME_REGISTRY.json); most claims remain outside runtime coverage.
 2. Axis conflict handling is no longer purely prose: a first machine-readable profile manifest and composition helper now exist, but seam-resolution is still not wired into validators or renderer/runtime consumers.
 3. Scaling, quantization, display adaptation, and DPI transition policy now have a first shared runtime helper, but they still lack display detection, transition handling, and downstream consumer integration.
 4. Reflow and layout rules are specified, but runtime still only has an early rendered slice; exact focus clipping, deeper overlap measurement, and 2D exception handling are still outside enforcement even after viewport, main-layout, narrow-viewport column-fit, swatch-grid, wrapping-row, first Chromium-backed overflow checks, and first focus-visibility checks.
@@ -48,30 +48,30 @@ realization for most of the declared architecture.
 
 The gap list is now partially built out and executed in repo code:
 
-- Added [validator_registry.py](/home/eirikr/Github/openperception/tools/validator_registry.py) to declare implemented gates, spec-only gates, and broader runtime areas in one place.
-- Added [validate.py](/home/eirikr/Github/openperception/tools/validate.py) as the unified validator CLI for the implemented gate subset.
-- Added [runtime_gap_report.py](/home/eirikr/Github/openperception/tools/runtime_gap_report.py) to emit a runnable declared-vs-runtime gap report.
-- Added tests in [test_validate.py](/home/eirikr/Github/openperception/tools/tests/test_validate.py) so the new control point is verified.
-- Added [CLAIMS_RUNTIME_REGISTRY.json](/home/eirikr/Github/openperception/specs/CLAIMS_RUNTIME_REGISTRY.json) as the first machine-readable claims-to-validator/artifact registry.
-- Added [claims_registry.py](/home/eirikr/Github/openperception/tools/claims_registry.py), [claims_coverage_report.py](/home/eirikr/Github/openperception/tools/claims_coverage_report.py), and [check_claims_registry.py](/home/eirikr/Github/openperception/tools/check_claims_registry.py) so evidence coverage is queryable and integrity-checked in runtime tooling.
-- Added [axis-profiles.json](/home/eirikr/Github/openperception/specs/tokens/profiles/axis-profiles.json) and [profile_resolver.py](/home/eirikr/Github/openperception/tools/profile_resolver.py) so axis/display profiles can now be composed and cross-axis conflicts surfaced in runtime tooling.
-- Added [scaling.py](/home/eirikr/Github/openperception/tools/scaling.py) as the first shared scaling and quantization runtime helper, including effective-scale math, snap-class quantization, hysteresis, and touch-target floor enforcement.
-- Added [semantic-role-tokens.json](/home/eirikr/Github/openperception/tokens/semantic-role-tokens.json) and [semantic_tokens.py](/home/eirikr/Github/openperception/tools/semantic_tokens.py) so chromatic validation can consume first-class runtime semantic role data rather than relying only on derived mappings.
-- Added [temporal_depth.py](/home/eirikr/Github/openperception/tools/validators/temporal_depth.py) as the first partial runtime for `GATE-005`, validating motion-token safety and display-profile compatibility.
-- Added [cognitive.py](/home/eirikr/Github/openperception/tools/validators/cognitive.py) as the first partial runtime for `GATE-006`, validating navigation size, nesting, summary views, notification density, density-region budgets, primary action density, visible-control burden, declared panel and metric-group burden, HUD complexity, and approximate reading level on repo-owned HTML.
-- Added [rendered_cognitive_check.py](/home/eirikr/Github/openperception/tools/rendered_cognitive_check.py) as the first browser-backed `GATE-006` expansion, using Playwright and a local HTTP server to measure first-screen visible controls, regions, clusters, and notifications at fixed viewport sizes.
-- Expanded [cvd.py](/home/eirikr/Github/openperception/tools/validators/cvd.py) and [semantic-role-tokens.json](/home/eirikr/Github/openperception/tokens/semantic-role-tokens.json) so runtime chromatic validation now covers warning-vs-info and progress-vs-disabled in addition to the earlier semantic pairs.
-- Expanded [CLAIMS_RUNTIME_REGISTRY.json](/home/eirikr/Github/openperception/specs/CLAIMS_RUNTIME_REGISTRY.json) so `GATE-003`, `GATE-004`, `GATE-005`, and `GATE-006` now have evidence-linked runtime claims instead of relying mostly on prose.
-- Added [test_claims_coverage_report.py](/home/eirikr/Github/openperception/tools/tests/test_claims_coverage_report.py) so the seeded claims registry is verified.
-- Added [seizure.py](/home/eirikr/Github/openperception/tools/validators/seizure.py) as a first executable subset of `GATE-001`, with frame-sequence manifest input and checks for flash frequency, red flash, flash area, and cumulative exposure.
-- Added [test_seizure.py](/home/eirikr/Github/openperception/tools/tests/test_seizure.py) to verify pass/fail behavior for the first seizure-gate subset.
-- Added [spatial.py](/home/eirikr/Github/openperception/tools/validators/spatial.py) as a first executable subset of `GATE-004`, now including token minima, focus affordances, HTML hygiene, explicit button target minima checks, and first static reflow heuristics like viewport/meta checks, main-layout responsiveness, narrow-viewport column fit, media-query or adaptive-grid markers, swatch-grid adaptation, and wrapping control rows.
-- Added [rendered_spatial_check.py](/home/eirikr/Github/openperception/tools/rendered_spatial_check.py) as the first browser-backed `GATE-004` expansion, using Playwright and a local HTTP server to measure real page, main-container, known-row overflow, and first focus-visibility risk at fixed viewport sizes.
-- Expanded the example HTML surfaces in [variant-toggle.html](/home/eirikr/Github/openperception/examples/ui/variant-toggle.html) and [palette-compare.html](/home/eirikr/Github/openperception/examples/ui/palette-compare.html) so they now expose density-region, primary-action, and declared panel/metric-group markers that the cognitive and spatial gates can inspect honestly.
-- Added [typography.py](/home/eirikr/Github/openperception/tools/validators/typography.py) as a first executable typography verifier over font contracts, example body-text rules, and non-color link distinction.
-- Expanded [cvd.py](/home/eirikr/Github/openperception/tools/validators/cvd.py) beyond `primary-vs-accent` so it now checks derived semantic-role pairs like danger-vs-ally and interactable-vs-disabled, plus first-pass redundancy backups from `viz` markers and dashes.
-- Expanded [validate.py](/home/eirikr/Github/openperception/tools/validate.py) so the unified validator now reports auxiliary runtime surfaces for typography, profile resolution, and scaling.
-- Fixed a real example-surface bug in [variant-toggle.html](/home/eirikr/Github/openperception/examples/ui/variant-toggle.html) where a duplicate `class` attribute broke the intended focus-ring wiring on a focusable card.
+- Added [validator_registry.py](../tools/validator_registry.py) to declare implemented gates, spec-only gates, and broader runtime areas in one place.
+- Added [validate.py](../tools/validate.py) as the unified validator CLI for the implemented gate subset.
+- Added [runtime_gap_report.py](../tools/runtime_gap_report.py) to emit a runnable declared-vs-runtime gap report.
+- Added tests in [test_validate.py](../tools/tests/test_validate.py) so the new control point is verified.
+- Added [CLAIMS_RUNTIME_REGISTRY.json](../specs/CLAIMS_RUNTIME_REGISTRY.json) as the first machine-readable claims-to-validator/artifact registry.
+- Added [claims_registry.py](../tools/claims_registry.py), [claims_coverage_report.py](../tools/claims_coverage_report.py), and [check_claims_registry.py](../tools/check_claims_registry.py) so evidence coverage is queryable and integrity-checked in runtime tooling.
+- Added [axis-profiles.json](../specs/tokens/profiles/axis-profiles.json) and [profile_resolver.py](../tools/profile_resolver.py) so axis/display profiles can now be composed and cross-axis conflicts surfaced in runtime tooling.
+- Added [scaling.py](../tools/scaling.py) as the first shared scaling and quantization runtime helper, including effective-scale math, snap-class quantization, hysteresis, and touch-target floor enforcement.
+- Added [semantic-role-tokens.json](../tokens/semantic-role-tokens.json) and [semantic_tokens.py](../tools/semantic_tokens.py) so chromatic validation can consume first-class runtime semantic role data rather than relying only on derived mappings.
+- Added [temporal_depth.py](../tools/validators/temporal_depth.py) as the first partial runtime for `GATE-005`, validating motion-token safety and display-profile compatibility.
+- Added [cognitive.py](../tools/validators/cognitive.py) as the first partial runtime for `GATE-006`, validating navigation size, nesting, summary views, notification density, density-region budgets, primary action density, visible-control burden, declared panel and metric-group burden, HUD complexity, and approximate reading level on repo-owned HTML.
+- Added [rendered_cognitive_check.py](../tools/rendered_cognitive_check.py) as the first browser-backed `GATE-006` expansion, using Playwright and a local HTTP server to measure first-screen visible controls, regions, clusters, and notifications at fixed viewport sizes.
+- Expanded [cvd.py](../tools/validators/cvd.py) and [semantic-role-tokens.json](../tokens/semantic-role-tokens.json) so runtime chromatic validation now covers warning-vs-info and progress-vs-disabled in addition to the earlier semantic pairs.
+- Expanded [CLAIMS_RUNTIME_REGISTRY.json](../specs/CLAIMS_RUNTIME_REGISTRY.json) so `GATE-003`, `GATE-004`, `GATE-005`, and `GATE-006` now have evidence-linked runtime claims instead of relying mostly on prose.
+- Added [test_claims_coverage_report.py](../tools/tests/test_claims_coverage_report.py) so the seeded claims registry is verified.
+- Added [seizure.py](../tools/validators/seizure.py) as a first executable subset of `GATE-001`, with frame-sequence manifest input and checks for flash frequency, red flash, flash area, and cumulative exposure.
+- Added [test_seizure.py](../tools/tests/test_seizure.py) to verify pass/fail behavior for the first seizure-gate subset.
+- Added [spatial.py](../tools/validators/spatial.py) as a first executable subset of `GATE-004`, now including token minima, focus affordances, HTML hygiene, explicit button target minima checks, and first static reflow heuristics like viewport/meta checks, main-layout responsiveness, narrow-viewport column fit, media-query or adaptive-grid markers, swatch-grid adaptation, and wrapping control rows.
+- Added [rendered_spatial_check.py](../tools/rendered_spatial_check.py) as the first browser-backed `GATE-004` expansion, using Playwright and a local HTTP server to measure real page, main-container, known-row overflow, and first focus-visibility risk at fixed viewport sizes.
+- Expanded the example HTML surfaces in [variant-toggle.html](../examples/ui/variant-toggle.html) and [palette-compare.html](../examples/ui/palette-compare.html) so they now expose density-region, primary-action, and declared panel/metric-group markers that the cognitive and spatial gates can inspect honestly.
+- Added [typography.py](../tools/validators/typography.py) as a first executable typography verifier over font contracts, example body-text rules, and non-color link distinction.
+- Expanded [cvd.py](../tools/validators/cvd.py) beyond `primary-vs-accent` so it now checks derived semantic-role pairs like danger-vs-ally and interactable-vs-disabled, plus first-pass redundancy backups from `viz` markers and dashes.
+- Expanded [validate.py](../tools/validate.py) so the unified validator now reports auxiliary runtime surfaces for typography, profile resolution, and scaling.
+- Fixed a real example-surface bug in [variant-toggle.html](../examples/ui/variant-toggle.html) where a duplicate `class` attribute broke the intended focus-ring wiring on a focusable card.
 
 This closes one meaningful infrastructural gap: the repo can now execute a
 runtime slice of every declared validator family from a single entrypoint

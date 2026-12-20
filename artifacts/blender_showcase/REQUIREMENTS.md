@@ -7,9 +7,10 @@ showcase artifacts.
 
 - Python 3.10+ for repo-owned tooling
 - Pillow available in the active Python environment for panel generation
-- local sibling-repo inputs at their current expected paths:
-  - `/home/eirikr/Github/compact-common`
-  - `/home/eirikr/Github/Blackhole`
+- local sibling-repo checkouts under `OPENPERCEPTION_SIBLING_ROOT`, which
+  defaults to the directory that holds this checkout:
+  - `compact-common`
+  - `Blackhole`
 
 Generate the canonical spec:
 

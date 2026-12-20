@@ -24,7 +24,7 @@ Machine-readable tracking:
 - `papers/downloads/CANONICAL_REGISTRY.json`
 - `papers/downloads/paper_corpus_tracking.bib`
 - `tools/check_paper_corpus.py`
-- [Research PDF migration inventory](/home/eirikr/Github/openperception/docs/external_sources/research_pdf_migration_inventory.md)
+- [Research PDF migration inventory](research_pdf_migration_inventory.md)
 
 ## Repaired Legacy Placeholders
 

@@ -82,11 +82,40 @@ def _manifest_path_for(output_dir: Path, name: str) -> Path:
     return output_dir / name
 
 
-def _relative(path: Path) -> str:
-    try:
-        return str(path.relative_to(REPO_ROOT))
-    except ValueError:
-        return str(path)
+SIBLING_PREFIX = "$" + SIBLING_ROOT_ENV
+
+
+def portable_path(path: Path | str) -> str:
+    """Return a path as the manifests record it.
+
+    The path is made absolute against the current directory first. A path
+    inside this checkout, directly or through a symbolic link, is relative to
+    it; a path under the sibling root starts with `$OPENPERCEPTION_SIBLING_ROOT`;
+    any other path stays absolute.
+    """
+    absolute = Path(os.path.normpath(Path(path).expanduser().absolute()))
+    candidates = (absolute, absolute.resolve())
+    for root, prefix in ((REPO_ROOT, None), (SIBLING_ROOT, SIBLING_PREFIX)):
+        for candidate in candidates:
+            for anchor in (root, root.resolve()):
+                try:
+                    rel = candidate.relative_to(anchor).as_posix()
+                except ValueError:
+                    continue
+                if prefix is None:
+                    return rel
+                return prefix if rel == "." else f"{prefix}/{rel}"
+    return str(absolute)
+
+
+def resolve_portable_path(value: str) -> Path:
+    """Invert portable_path against the current checkout and sibling root."""
+    if value == SIBLING_PREFIX:
+        return SIBLING_ROOT
+    if value.startswith(SIBLING_PREFIX + "/"):
+        return SIBLING_ROOT / value[len(SIBLING_PREFIX) + 1 :]
+    path = Path(value)
+    return path if path.is_absolute() else REPO_ROOT / path
 
 
 def _cover_crop(image: Image.Image, size: tuple[int, int]) -> Image.Image:
@@ -241,7 +270,10 @@ def _build_gw_panel(spec: dict, output_dir: Path) -> dict[str, str]:
     panel = _compose_panel(source_inset, transformed, "#3730A3")
     output_path = output_dir / "gw_chirp_panel.png"
     panel.save(output_path)
-    return {"panel_texture": str(output_path), "source_path": str(spec["source_path"])}
+    return {
+        "panel_texture": portable_path(output_path),
+        "source_path": portable_path(spec["source_path"]),
+    }
 
 
 def _build_neutrino_panel(spec: dict, output_dir: Path) -> dict[str, str]:
@@ -287,7 +319,10 @@ def _build_neutrino_panel(spec: dict, output_dir: Path) -> dict[str, str]:
     panel = _compose_panel(source_inset, transformed, "#7C3AED")
     output_path = output_dir / "neutrino_cooling_panel.png"
     panel.save(output_path)
-    return {"panel_texture": str(output_path), "source_path": str(spec["source_path"])}
+    return {
+        "panel_texture": portable_path(output_path),
+        "source_path": portable_path(spec["source_path"]),
+    }
 
 
 def _build_blackhole_panel(spec: dict, output_dir: Path) -> dict[str, str]:
@@ -330,7 +365,10 @@ def _build_blackhole_panel(spec: dict, output_dir: Path) -> dict[str, str]:
     panel = _compose_panel(source_inset, transformed, "#7C2D12")
     output_path = output_dir / "blackhole_lensing_panel.png"
     panel.save(output_path)
-    return {"panel_texture": str(output_path), "source_path": str(spec["source_path"])}
+    return {
+        "panel_texture": portable_path(output_path),
+        "source_path": portable_path(spec["source_path"]),
+    }
 
 
 def _build_blackhole_animation(spec: dict, output_dir: Path) -> dict[str, object]:
@@ -396,8 +434,8 @@ def _build_blackhole_animation(spec: dict, output_dir: Path) -> dict[str, object
         disposal=2,
     )
     return {
-        "animation_path": str(output_path),
-        "animation_basis": [str(path) for path in spec["animation_frames"]],
+        "animation_path": portable_path(output_path),
+        "animation_basis": [portable_path(path) for path in spec["animation_frames"]],
         "frame_count": len(frames),
     }
 
@@ -485,8 +523,8 @@ def _build_gw_animation(spec: dict, output_dir: Path) -> dict[str, object]:
         disposal=2,
     )
     return {
-        "animation_path": str(output_path),
-        "animation_basis": str(spec["data_path"]),
+        "animation_path": portable_path(output_path),
+        "animation_basis": portable_path(spec["data_path"]),
         "frame_count": n_frames,
     }
 
@@ -578,8 +616,8 @@ def _build_neutrino_animation(spec: dict, output_dir: Path) -> dict[str, object]
         disposal=2,
     )
     return {
-        "animation_path": str(output_path),
-        "animation_basis": str(spec["contact_sheet_path"]),
+        "animation_path": portable_path(output_path),
+        "animation_basis": portable_path(spec["contact_sheet_path"]),
         "frame_count": len(frames),
     }
 
@@ -705,7 +743,7 @@ def build_showcase_physics_views(output_dir: Path = GENERATED_DIR) -> dict:
     manifest = {
         "schema_version": 2,
         "concept": "real physics use cases turned into real accessible and animated views showcase",
-        "generated_dir": str(output_dir),
+        "generated_dir": portable_path(output_dir),
         "views": [],
     }
     for spec in VIEW_SPECS:
@@ -728,7 +766,7 @@ def build_showcase_animated_views(output_dir: Path = ANIMATED_DIR) -> dict:
     manifest = {
         "schema_version": 1,
         "concept": "animated accessible views derived from real sibling-repo physics artifacts",
-        "generated_dir": str(output_dir),
+        "generated_dir": portable_path(output_dir),
         "views": [],
         "deferred_views": [],
     }
@@ -745,7 +783,7 @@ def build_showcase_animated_views(output_dir: Path = ANIMATED_DIR) -> dict:
                         "No real sibling-repo motion source is currently registered for this case; "
                         "keep it as a still-only accessibility view until that changes."
                     ),
-                    "source_path": str(spec["source_path"]),
+                    "source_path": portable_path(spec["source_path"]),
                 }
             )
             continue

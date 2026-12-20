@@ -9,6 +9,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import palette_showcase_spec as pss
+import showcase_physics_views as spv
 
 
 def _write_test_image(path: Path, color: str) -> None:
@@ -176,7 +177,7 @@ def test_showcase_spec_embeds_live_repo_snapshot(monkeypatch, tmp_path) -> None:
     ]
     assert payload["animated_views"]["deferred_views"] == []
     for lane in payload["lanes"]:
-        assert Path(lane["panel_texture"]).exists()
-    assert Path(payload["lanes"][0]["animated_artifact"]).exists()
-    assert Path(payload["lanes"][1]["animated_artifact"]).exists()
-    assert Path(payload["lanes"][2]["animated_artifact"]).exists()
+        assert spv.resolve_portable_path(lane["panel_texture"]).exists()
+    assert spv.resolve_portable_path(payload["lanes"][0]["animated_artifact"]).exists()
+    assert spv.resolve_portable_path(payload["lanes"][1]["animated_artifact"]).exists()
+    assert spv.resolve_portable_path(payload["lanes"][2]["animated_artifact"]).exists()
