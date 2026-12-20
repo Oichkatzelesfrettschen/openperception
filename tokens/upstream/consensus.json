@@ -1,0 +1,116 @@
+{
+  "family": "Consensus of Dracula, Catppuccin, OpenPerception OLED",
+  "description": "Each role at the mean of the merged anchors of the source families.",
+  "sources": [
+    {
+      "family": "Dracula"
+    },
+    {
+      "family": "Catppuccin"
+    },
+    {
+      "family": "OpenPerception OLED"
+    }
+  ],
+  "roles": {
+    "keyword": {
+      "bold": true,
+      "color": "keyword"
+    },
+    "type": {
+      "italic": true,
+      "color": "type"
+    },
+    "function": {
+      "color": "function"
+    },
+    "string": {
+      "color": "string"
+    },
+    "number": {
+      "color": "number"
+    },
+    "constant": {
+      "italic": true,
+      "color": "constant"
+    },
+    "comment": {
+      "italic": true,
+      "color": "comment"
+    },
+    "plain": {
+      "color": "plain"
+    }
+  },
+  "ansi": {
+    "1": "red",
+    "2": "string",
+    "3": "type",
+    "4": "function",
+    "5": "keyword",
+    "6": "constant"
+  },
+  "diff": {
+    "added": "added",
+    "removed": "removed"
+  },
+  "thresholds": {
+    "minAchromatDistance": 0.05
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "flavors": {
+    "Dracula": {
+      "dark": true,
+      "colors": {
+        "keyword": "#ff79c6",
+        "type": "#8be9fd",
+        "function": "#50fa7b",
+        "string": "#f1fa8c",
+        "number": "#ffb86c",
+        "constant": "#bd93f9",
+        "comment": "#6272a4",
+        "plain": "#f8f8f2",
+        "red": "#ff5555",
+        "added": "#50fa7b",
+        "removed": "#ff5555"
+      }
+    },
+    "Catppuccin": {
+      "dark": true,
+      "colors": {
+        "keyword": "#c9a1f1",
+        "type": "#efd59f",
+        "function": "#8aaef4",
+        "string": "#a6da95",
+        "number": "#f5a97f",
+        "constant": "#ed8696",
+        "comment": "#939ab7",
+        "plain": "#cad3f5",
+        "red": "#e78284",
+        "added": "#a6da95",
+        "removed": "#ed8696"
+      }
+    },
+    "OpenPerception OLED": {
+      "dark": true,
+      "colors": {
+        "keyword": "#69b0e9",
+        "type": "#80fbfc",
+        "function": "#e9c471",
+        "string": "#de9365",
+        "number": "#a792b1",
+        "constant": "#dfeea0",
+        "comment": "#747870",
+        "plain": "#b0c3c2",
+        "red": "#de9365",
+        "added": "#0b205b",
+        "removed": "#4c080b"
+      }
+    }
+  },
+  "outputName": "Consensus Daltonized OLED",
+  "outputDescription": "The code roles where the source families meet in the middle, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
+  "outputProvenance": "tools/terminal_palette_family.py consensus, then build; anchor merge, identity level and distance under \"anchor\"."
+}
