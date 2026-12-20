@@ -343,7 +343,7 @@ ps aux | grep claude | wc -l     # Close unnecessary Claude sessions
 
 ```bash
 # Verify repository integrity
-cd "$(git rev-parse --show-toplevel)"   # repository root
+cd /path/to/openperception       # your checkout
 git fsck --full                  # Should report no errors
 git status                       # Verify clean working tree
 
