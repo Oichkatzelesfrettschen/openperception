@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
@@ -17,19 +18,22 @@ ANIMATED_DIR = REPO_ROOT / "artifacts" / "blender_showcase" / "animated"
 MANIFEST_NAME = "physics_views_manifest.json"
 ANIMATED_MANIFEST_NAME = "animated_views_manifest.json"
 
+# The showcase reads renders and data from sibling checkouts (compact-common,
+# Blackhole). They resolve under one root: the environment variable below, or
+# the directory that holds this checkout.
+SIBLING_ROOT_ENV = "OPENPERCEPTION_SIBLING_ROOT"
+SIBLING_ROOT = Path(os.environ.get(SIBLING_ROOT_ENV) or REPO_ROOT.parent)
+COMPACT_COMMON = SIBLING_ROOT / "compact-common"
+BLACKHOLE = SIBLING_ROOT / "Blackhole"
+
 VIEW_SPECS = (
     {
         "id": "gw_chirp",
         "case_title": "GW Chirp",
         "mode_label": "Color-safe",
         "source_repo": "compact-common",
-        "source_path": Path(
-            "/home/eirikr/Github/compact-common/.cache/blender/renders/"
-            "gw_strain_ribbon/gw_strain_ribbon.png"
-        ),
-        "data_path": Path(
-            "/home/eirikr/Github/compact-common/blender/data/gw170817_processed.json"
-        ),
+        "source_path": COMPACT_COMMON / ".cache/blender/renders/gw_strain_ribbon/gw_strain_ribbon.png",
+        "data_path": COMPACT_COMMON / "blender/data/gw170817_processed.json",
         "source_box": (80, 270, 520, 760),
         "main_box": (620, 180, 1730, 800),
         "animation_output": "gw_chirp_accessible.gif",
@@ -39,13 +43,9 @@ VIEW_SPECS = (
         "case_title": "Neutrino Cooling",
         "mode_label": "Symbol-guided",
         "source_repo": "compact-common",
-        "source_path": Path(
-            "/home/eirikr/Github/compact-common/dist/releases/neutrino-processes-latest.png"
-        ),
-        "contact_sheet_path": Path(
-            "/home/eirikr/Github/compact-common/dist/releases/"
-            "neutrino-processes-explainer-contact-sheet-latest.png"
-        ),
+        "source_path": COMPACT_COMMON / "dist/releases/neutrino-processes-latest.png",
+        "contact_sheet_path": COMPACT_COMMON
+        / "dist/releases/neutrino-processes-explainer-contact-sheet-latest.png",
         "source_box": (40, 120, 540, 940),
         "main_box": (160, 80, 1760, 1020),
         "animation_output": "neutrino_cooling_guided.gif",
@@ -55,16 +55,13 @@ VIEW_SPECS = (
         "case_title": "Black Hole Lensing",
         "mode_label": "Depth-safe",
         "source_repo": "Blackhole",
-        "source_path": Path(
-            "/home/eirikr/Github/Blackhole/logs/compare/compare_8_compute.png"
-        ),
+        "source_path": BLACKHOLE / "logs/compare/compare_8_compute.png",
         "source_box": (1880, 460, 2940, 1520),
         "main_box": (1180, 120, 3540, 1780),
         "animation_frames": tuple(
-            Path(
-                f"/home/eirikr/Github/Blackhole/.cache/showcase_motion_compare_orbit_near/"
-                f"frame_{frame_index:06d}.png"
-            )
+            BLACKHOLE
+            / ".cache/showcase_motion_compare_orbit_near"
+            / f"frame_{frame_index:06d}.png"
             for frame_index in range(8)
         ),
         "animation_output": "blackhole_lensing_depth_safe.gif",
@@ -604,6 +601,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
         inputs.append(
             {
                 "id": spec["id"],
+                "source_repo": spec["source_repo"],
                 "path": spec["source_path"],
                 "kind": "image",
                 "role": "source_view",
@@ -613,6 +611,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
             inputs.append(
                 {
                     "id": spec["id"],
+                    "source_repo": spec["source_repo"],
                     "path": spec["contact_sheet_path"],
                     "kind": "image",
                     "role": "animation_contact_sheet",
@@ -622,6 +621,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
             inputs.append(
                 {
                     "id": spec["id"],
+                    "source_repo": spec["source_repo"],
                     "path": spec["data_path"],
                     "kind": "json",
                     "role": "animation_data",
@@ -632,6 +632,7 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
                 inputs.append(
                     {
                         "id": spec["id"],
+                        "source_repo": spec["source_repo"],
                         "path": frame_path,
                         "kind": "image",
                         "role": "animation_frame",
@@ -640,9 +641,29 @@ def iter_showcase_source_inputs() -> list[dict[str, object]]:
     return inputs
 
 
-def validate_showcase_source_inputs() -> list[str]:
+def source_repo_root(name: str) -> Path:
+    return SIBLING_ROOT / name
+
+
+def absent_showcase_source_repos() -> list[str]:
+    """Return the sibling checkouts the showcase names that are absent."""
+    names = {
+        str(entry["source_repo"])
+        for entry in iter_showcase_source_inputs()
+        if "source_repo" in entry
+    }
+    return sorted(name for name in names if not source_repo_root(name).is_dir())
+
+
+def validate_showcase_source_inputs(*, skip_absent_repos: bool = False) -> list[str]:
+    """Check each showcase input; with skip_absent_repos, leave out the
+    inputs of a sibling checkout that is absent as a whole, while a checkout
+    that is present still fails on each missing or unreadable file."""
+    skipped = set(absent_showcase_source_repos()) if skip_absent_repos else set()
     violations: list[str] = []
     for entry in iter_showcase_source_inputs():
+        if entry.get("source_repo") in skipped:
+            continue
         path = Path(entry["path"])
         if not path.exists():
             violations.append(f"{entry['id']} missing {entry['role']}: {path}")

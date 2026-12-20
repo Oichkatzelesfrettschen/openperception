@@ -73,3 +73,59 @@ def test_validate_showcase_source_inputs_rejects_missing_or_broken_inputs(
     assert len(errors) == 2
     assert "unreadable image" in errors[0]
     assert "missing animation_data" in errors[1]
+
+
+def _two_repo_inputs(present: Path, absent: Path) -> list[dict[str, object]]:
+    return [
+        {
+            "id": "gw_chirp",
+            "source_repo": "present-repo",
+            "path": present / "missing.png",
+            "kind": "image",
+            "role": "source_view",
+        },
+        {
+            "id": "blackhole_lensing",
+            "source_repo": "absent-repo",
+            "path": absent / "frame.png",
+            "kind": "image",
+            "role": "animation_frame",
+        },
+    ]
+
+
+def test_absent_sibling_checkout_is_skipped_and_present_one_still_checked(
+    monkeypatch, tmp_path
+) -> None:
+    present = tmp_path / "present-repo"
+    present.mkdir()
+    absent = tmp_path / "absent-repo"
+    monkeypatch.setattr("showcase_physics_views.SIBLING_ROOT", tmp_path)
+    monkeypatch.setattr(
+        "showcase_physics_views.iter_showcase_source_inputs",
+        lambda: _two_repo_inputs(present, absent),
+    )
+
+    from showcase_physics_views import absent_showcase_source_repos
+
+    assert absent_showcase_source_repos() == ["absent-repo"]
+    errors = validate_showcase_source_inputs(skip_absent_repos=True)
+    assert errors == [f"gw_chirp missing source_view: {present / 'missing.png'}"]
+    strict = validate_showcase_source_inputs()
+    assert len(strict) == 2
+
+
+def test_check_wrapper_reports_skip_with_reason(monkeypatch, tmp_path, capsys) -> None:
+    import check_showcase_source_inputs
+
+    monkeypatch.setattr("showcase_physics_views.SIBLING_ROOT", tmp_path)
+    monkeypatch.setattr(
+        "showcase_physics_views.iter_showcase_source_inputs",
+        lambda: _two_repo_inputs(tmp_path / "absent-a", tmp_path / "absent-repo"),
+    )
+    monkeypatch.setattr(sys, "argv", ["check_showcase_source_inputs.py"])
+
+    assert check_showcase_source_inputs.main() == 0
+    out = capsys.readouterr().out
+    assert "skipped: absent-repo checkout absent" in out
+    assert "OPENPERCEPTION_SIBLING_ROOT" in out
