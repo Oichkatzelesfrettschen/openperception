@@ -349,6 +349,16 @@ def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
         tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
+def test_anchored_diff_refuses_overlapping_bands():
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    # Green and pink anchors sit 161.2 degrees apart; 85-degree bands overlap.
+    family["diffSearch"]["hueBand"] = 85.0
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="bands overlap"):
+        tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
 def test_claude_status_colors_stay_apart_and_readable():
     _, spec, _ = _dracula_problem()
     ui, t = spec["claudeUi"], spec["thresholds"]

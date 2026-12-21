@@ -521,6 +521,13 @@ def search_anchored_diff(
     targets = problem.targets
     hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
     hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
+    # Disjoint bands keep added and removed from trading places, the role the
+    # warm and cool halves play in search_diff.
+    apart = abs((hue_added - hue_removed + 180) % 360 - 180)
+    if apart <= 2 * band:
+        raise ValueError(
+            f"diff hue bands overlap: anchors {apart:.1f} degrees apart, band {band}"
+        )
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
@@ -779,6 +786,11 @@ def main(argv: list[str] | None = None) -> int:
         # status colors that the family maps to ANSI slots are recomputed.
         spec = json.loads(args.spec.read_text(encoding="utf-8"))
         problem = Problem(family, spec["thresholds"])
+        if sorted(problem.dim) != sorted(spec["dimRoles"]):
+            raise SystemExit(
+                f"family dimRoles {sorted(problem.dim)} differ from the spec's "
+                f"{sorted(spec['dimRoles'])}; the diff contrast floors would change"
+            )
         spec["diff"] = family_diff(problem, spec["codeRoles"], spec["foreground"])
         spec["claudeUi"] = claude_ui(spec["claudeUi"], family, spec["ansi"])
     else:
