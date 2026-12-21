@@ -101,8 +101,9 @@ every model, with each side held to the warm or cool half of the hue circle
 its family uses; peaks fall to 0.075 to 0.105.
 
 Dracula takes a second diff rule, recorded as `diffSearch` in
-`tokens/upstream/dracula.json`. Added stays within 30° of Dracula green and
-removed within 30° of Dracula pink, the band of the code roles, and removed
+`tokens/upstream/dracula.json`. The search holds added within 30° of Dracula
+green and removed within 30° of Dracula pink, the band of the code roles,
+before rounding to hex, and removed
 sits darker by a fixed Oklab lightness offset: 0.09 on the line and dimmed
 levels and 0.07 on the word level. The word level found no pair with added at
 lightness 0.310 or 0.300 and finds one at 0.290. Anchored on green and red,
