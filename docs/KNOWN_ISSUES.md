@@ -208,15 +208,25 @@ version targets (T018, T019).
 - opened: 2026-12-19
 - owner: unassigned (requires token design judgment)
 - affected files: `tokens/color-tokens.json` (default variant)
-- problem: under Brettel 1997 protan, the default variant's primaryStrong
-  #3730A3 and accentStrong #B91C9C measure CIEDE2000 7.2; separately, their
-  Oklab distance under Machado 2009 protan is 0.054. GATE-003 judges each CVD variant under its own
-  deficiency, and it does not simulate the default variant.
+- problem: measured with `simulated_de2000`, the Brettel 1997 CIEDE2000 that
+  GATE-003 applies to the CVD variants, the default variant's primaryStrong
+  #3730A3 and accentStrong #B91C9C were 7.2 apart under protan (the original
+  record also gave an Oklab distance of 0.054 under Machado 2009 protan).
+  primaryStrong, link and indigo-700 now take #391DA7, the nearest color found
+  (Oklab step 0.031) that lifts the pair, and with it danger and ally, to 10.6,
+  at 11.0:1 on white. Three default brand pairs stay under the floors, on the
+  8-bit gate path and in float alike: primary #4F46E5 and accent #C026D3
+  measure 2.8 under protan and 8.8 under deutan; primary and accentStrong 9.9
+  under protan (9.86 in float); accent and accentStrong 7.7 under protan and
+  6.6 under tritan. GATE-003 judges each CVD variant under its own deficiency,
+  and it does not simulate the default variant.
 - consequence: a protan viewer who has not selected the protan variant reads
-  primary and accent, and danger and ally, as close to the same color.
-- resolution path: either separate the default pair in lightness or hue for
-  protan viewers, or record that CVD viewers rely on the variant switch and
-  the non-color redundancy markers.
+  primary and accent as close to the same color, and accent and accentStrong
+  close as well; deutan viewers see primary and accent, and tritan viewers
+  accent and accentStrong, with less separation than the floors ask.
+- resolution path: redesign the default primary and accent pairs to the
+  GATE-003 floors, or record that CVD viewers rely on the variant switch and
+  the non-color redundancy markers for those three pairs.
 
 ## KI-011 Showcase Spec Carries The Previous Protan Primary
 
@@ -224,13 +234,17 @@ version targets (T018, T019).
 - status: open
 - opened: 2026-12-19
 - affected files: `artifacts/blender_showcase/openperception_palette_showcase_spec.json`
-- problem: the spec still lists the protan primaryStrong as #2E2AA1.
+- problem: the spec still lists the protan primaryStrong as #2E2AA1 and the
+  default primaryStrong as #3730A3; the Blender scene
+  (`tools/blender_palette_showcase_scene.py`) and the panel frames of
+  `tools/showcase_physics_views.py` draw the previous default #3730A3 too.
   `tools/palette_showcase_spec.py` regenerates it, and it reads Blender
   renders from a local cache outside this repository, which the gate host
   lacks.
 - resolution path: rerun `python3 tools/palette_showcase_spec.py --output
   artifacts/blender_showcase/openperception_palette_showcase_spec.json` on a
-  host with the render cache.
+  host with the render cache, after moving the two showcase tools to the
+  current tokens.
 
 ## KI-012 Categorical And Experimental Palettes Are Not Simulated
 

@@ -13,6 +13,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 
 # Allow running this module directly from the tools/ directory
@@ -32,6 +33,10 @@ from validators.base import (
     Status,
     ValidatorGate,
 )
+
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 # ---------------------------------------------------------------------------
@@ -90,10 +95,12 @@ def brettel_simulate_hex(hex_color: str, deficiency: str) -> str:
 
 
 def _srgb_to_cielab(hex_color: str) -> tuple[float, float, float]:
-    linear = [
-        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-        for c in hex_to_srgb(hex_color)
-    ]
+    return srgb_float_to_cielab(hex_to_srgb(hex_color))
+
+
+def srgb_float_to_cielab(srgb: Sequence[float]) -> tuple[float, float, float]:
+    """CIELAB (D65) of an sRGB color given as floats in [0, 1]."""
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
     # sRGB to CIE XYZ (D65), normalized by the D65 white of the same matrix.
     rows = (
         (0.4124564, 0.3575761, 0.1804375),
