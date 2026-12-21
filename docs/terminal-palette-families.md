@@ -128,6 +128,34 @@ floor of the code roles. The family preview of
 `tools/terminal_palette_preview.py` also reads the diff anchors, so its
 Dracula anchor row now draws removed in pink.
 
+The least-chroma pair left the removed line band at Oklab lightness 0.18
+(#1a0a20), which read as near black on an OLED terminal (owner, 2026-12-21).
+`diffSearch` now records `"objective": "salient"` and `"minChroma": 0.04`:
+the search takes, inside the same hue bands, the pair whose least Oklab
+distance from the terminal background over every vision model is largest,
+with each band at least 0.04 above the background in lightness and every code
+role at 4.5:1 on it (3:1 for the comment). The word level takes the most
+salient pair and the line and dimmed levels each stand 0.015 less salient.
+On black the line backgrounds become #0b2103 and #4a0a42 (Oklab L 0.22 and
+0.29), the word backgrounds #0b2c05 and #510c4c, and the dimmed backgrounds
+#010d01 and #320533; the spec passes all 176 checks. The comment role caps
+band lightness near L 0.30 at 3:1, and green and pink still separate by
+lightness alone, so one side of each pair stays dark: the salient search puts
+green there. A step of 0.03 between levels found no dimmed pair that keeps
+the separation floor; 0.015 does.
+
+### Terminal background
+
+`build --background` and `diff` take the terminal background from the
+spec: contrast floors, simulated contrast, the glare cap, ANSI slot 0 and the
+diff placement follow it. On the dark grays tried (#121212 to #282a36) no
+start met the stock floors (text 7:1, separation 0.10); Catppuccin missed by
+0.037 at #121212 and 0.085 at #1e1e2e. At text 6.5:1 and separation 0.09,
+Dracula and two Dracula+Catppuccin hybrids passed on #1c1c1e, and Catppuccin
+missed by 0.025; at 6.0:1 and 0.08 every family passed. The owner kept the
+black background (2026-12-21), so no gray spec is tracked; the candidates and
+their records stay outside the repository.
+
 ## Decomposition to first principles
 
 Each observer keeps a different set of coordinates of a color. Normal vision
