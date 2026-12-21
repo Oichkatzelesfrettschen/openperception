@@ -135,7 +135,8 @@ the search takes, inside the same hue bands, the pair whose least Oklab
 distance from the terminal background over every vision model is largest,
 with each band at Oklab lightness at least 0.04 above the background and at
 least 0.08, and every code role at 4.5:1 on it (3:1 for the comment). The word level takes the most
-salient pair and the line and dimmed levels each stand 0.015 less salient.
+salient pair and the line and dimmed levels each stand at least 0.015 less
+salient.
 On black the line backgrounds become #0b2103 and #4a0a42 (Oklab L 0.22 and
 0.29), the word backgrounds #0b2c05 and #510c4c, and the dimmed backgrounds
 #010d01 and #320533; the spec passes all 176 checks. The comment role caps
