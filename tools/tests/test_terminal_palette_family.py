@@ -660,3 +660,25 @@ def test_sweep_measures_text_contrast_against_the_spec_background(monkeypatch):
     gray = dict(spec, background="#3a3a3a")
     lifted = next(r for r in sweep.sweep(gray) if "lowTextContrast" in r)
     assert lifted["lowTextContrast"][1] < black["lowTextContrast"][1] - 1
+
+
+def test_family_build_tolerance_decides_acceptance(monkeypatch):
+    family, spec, _ = _dracula_problem()
+
+    class Accepted(Exception):
+        pass
+
+    def project(self, seed, iters):
+        return np.zeros((len(family["roles"]), 3)), 0.0, -0.005
+
+    def accepted(*args, **kwargs):
+        raise Accepted
+
+    monkeypatch.setattr(tf.Problem, "project", project)
+    monkeypatch.setattr(tf, "glare_capped", accepted)
+    with pytest.raises(ValueError, match="no start met"):
+        tf.build_at(family, spec, [0], 1, None, "#000000", 1.0)
+    with pytest.raises(Accepted):
+        tf.build_at(
+            dict(family, buildTolerance=0.01), spec, [0], 1, None, "#000000", 1.0
+        )
