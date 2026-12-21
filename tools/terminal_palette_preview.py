@@ -176,7 +176,7 @@ def views(img: Image.Image) -> list[Image.Image]:
     return out
 
 
-def family_spec(path: Path) -> dict:
+def family_spec(path: Path, background: str = "#000000") -> dict:
     family = json.loads(path.read_text(encoding="utf-8"))
     targets = tf.anchor(family)
     color = {
@@ -191,13 +191,13 @@ def family_spec(path: Path) -> dict:
     }
 
     def blend(hex_color: str, alpha: float) -> str:
-        r = np.array(rgb(hex_color)) * alpha
+        r = np.array(rgb(hex_color)) * alpha + np.array(rgb(background)) * (1 - alpha)
         return "#" + "".join(f"{int(v + 0.5):02x}" for v in r)
 
     added, removed = color[family["diff"]["added"]], color[family["diff"]["removed"]]
     return {
         "name": family["family"] + " (merged anchor)",
-        "background": "#000000",
+        "background": background,
         "foreground": roles["plain"]["color"],
         "codeRoles": roles,
         "diff": {
@@ -214,9 +214,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--spec", type=Path, nargs="+", required=True)
     parser.add_argument("--family", type=Path, nargs="*", default=[])
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--background", default="#000000")
     args = parser.parse_args(argv)
     font = fonts()
-    specs = [family_spec(p) for p in args.family]
+    specs = [family_spec(p, args.background) for p in args.family]
     specs += [tp.load_spec(p) for p in args.spec]
     rows = []
     for spec in specs:

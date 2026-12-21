@@ -393,3 +393,92 @@ def test_claude_status_colors_take_their_ansi_slots():
     ui = tf.claude_ui(base, {"claudeStatus": {"success": 2}}, spec["ansi"])
     assert ui == {"success": spec["ansi"][2], "other": "#000002"}
     assert base["success"] == "#000001"
+
+
+GRAY = "#282a36"
+
+
+def test_placements_leave_a_pair_alone_against_black():
+    assert tf.pair_placements(0.271, 0.181, 0.0) == [(0.271, 0.181)]
+    assert tf.single_placements(0.271, 0.0) == [0.271]
+
+
+def test_pair_placements_clear_the_background_and_never_shrink_the_offset():
+    bg = tp.linear_rgb(GRAY)
+    import terminal_palette_search as tps
+
+    lb = float(tps.to_oklab(np.array([bg]))[0, 0])
+    for l_added, l_removed in ((0.271, 0.181), (0.29, 0.22), (0.221, 0.131)):
+        options = tf.pair_placements(l_added, l_removed, lb)
+        assert options
+        for added, removed in options[:1]:
+            assert tf.clear_of(added, lb) and tf.clear_of(removed, lb)
+            assert added - removed >= l_added - l_removed - 1e-12
+        for added, removed in options:
+            assert tf.clear_of(added, lb) and tf.clear_of(removed, lb)
+            assert removed >= tf.DIFF_MIN_LEVEL
+
+
+def test_single_placement_prefers_the_lighter_edge_then_the_darker():
+    assert tf.single_placements(0.271, 0.29) == pytest.approx([0.33, 0.25])
+
+
+def test_problem_background_sets_the_contrast_reference():
+    family, spec, _ = _dracula_problem()
+    black = tf.Problem(family, spec["thresholds"])
+    gray = tf.Problem(family, spec["thresholds"], background=GRAY)
+    assert black.bg_y == 0.0
+    assert gray.bg_y == pytest.approx(tp.relative_luminance(GRAY))
+    x = black.start(None)
+    # The same colors read lower against a lighter background, in every block.
+    g, b = gray.constraints(x), black.constraints(x)
+    # Role contrast falls on the lighter background; the glare cap block rises.
+    assert (g < b - 1e-6).any() and (g > b + 1e-6).any()
+    assert gray.bg_seen.shape[1] == 1
+
+
+def test_glare_cap_follows_the_background():
+    white = np.array([0.92, 0.0, 0.0])
+    capped = tf.glare_capped(white, 8.0, 0.0, GRAY)
+    assert tp.contrast_ratio(tf.to_hex(capped), GRAY) <= 8.0
+    assert tp.contrast_ratio(tf.to_hex(white), GRAY) > 8.0
+    assert tf.glare_capped(white, 100.0, 0.0, GRAY) is white
+
+
+def test_ansi_slot_zero_is_the_background():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"], background=GRAY)
+    lch = problem.start(None)
+    lch = problem.lch(lch)
+    assert tf.build_ansi(problem, lch)[0] == GRAY
+    black = tf.Problem(family, spec["thresholds"])
+    assert tf.build_ansi(black, black.lch(black.start(None)))[0] == "#000000"
+
+
+def test_build_refuses_a_malformed_background(capsys):
+    with pytest.raises(SystemExit):
+        tf.main(
+            [
+                "build",
+                "--family",
+                str(ROOT / "tokens" / "upstream" / "dracula.json"),
+                "--background",
+                "gray",
+            ]
+        )
+    assert "not #rrggbb" in capsys.readouterr().err
+
+
+def test_harmony_figures_read_the_emitted_hex():
+    import terminal_palette_harmony as th
+
+    spec = tp.load_spec(ROOT / "tokens" / "terminal-dracula-daltonized.json")
+    f = th.figures(spec)
+    assert f["background"] == "#000000" and f["backgroundLightness"] == 0.0
+    assert f["minRoleContrast"] >= spec["thresholds"]["minDimContrast"]
+    assert 0 < f["hueEvenness"] <= 1
+    assert all(d["step"] > 0 for d in f["diff"].values())
+    assert th.hue_gaps(np.radians([0, 90, 180, 270])).tolist() == pytest.approx(
+        [90] * 4
+    )
+    assert "| min |diff step|" in th.markdown([f])
