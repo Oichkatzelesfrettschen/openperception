@@ -1,7 +1,7 @@
 {
   "default": {
     "indigo": {
-      "700": "#3730A3",
+      "700": "#391DA7",
       "600": "#4F46E5",
       "500": "#6366F1",
       "300": "#A5B4FC",
@@ -26,18 +26,18 @@
     },
     "brand": {
       "primary": "#4F46E5",
-      "primaryStrong": "#3730A3",
+      "primaryStrong": "#391DA7",
       "accent": "#C026D3",
       "accentStrong": "#B91C9C",
       "text": "#111827",
       "surface": "#FFFFFF",
       "border": "#D1D5DB",
       "focusRing": "#A5B4FC",
-      "link": "#3730A3"
+      "link": "#391DA7"
     },
     "viz": {
       "categorical": [
-        "#3730A3",
+        "#391DA7",
         "#C026D3",
         "#6366F1",
         "#374151",
