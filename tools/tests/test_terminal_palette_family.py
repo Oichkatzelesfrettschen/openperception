@@ -555,3 +555,29 @@ def test_anchored_diff_keeps_the_family_minimum_chroma(tmp_path):
         if k.startswith("diff")
     }
     assert min(chroma.values()) >= 0.035, chroma
+
+
+def test_salient_diff_lifts_every_band_off_the_terminal(tmp_path):
+    _, spec, _ = _dracula_problem()
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    family["diffSearch"].update(objective="salient", minChroma=0.04)
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path)]
+    tf.main(["diff", *args, "--out", str(out)])
+    built = json.loads(out.read_text(encoding="utf-8"))
+    assert not [f for f in tp.check(built) if f.status == "FAIL"]
+    import terminal_palette_search as tps
+
+    def lightness(hex_color):
+        return float(tps.to_oklab(np.array([tp.linear_rgb(hex_color)]))[0, 0])
+
+    diff = built["diff"]
+    # The least-chroma anchored search leaves the removed line band at L 0.18,
+    # near black on an OLED terminal.
+    assert lightness(diff["diffRemoved"]) >= 0.22, diff
+    floor = max(tf.DIFF_MIN_STEP, tf.DIFF_MIN_LEVEL)
+    assert min(lightness(v) for v in diff.values()) >= floor - 0.005, diff

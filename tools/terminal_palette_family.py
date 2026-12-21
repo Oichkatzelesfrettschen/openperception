@@ -104,6 +104,8 @@ DIFF_MIN_STEP = 0.04
 DIFF_LEVEL_GAP = 0.015
 # The darkest diff background the fallback placement uses.
 DIFF_MIN_LEVEL = 0.08
+# Salience steps down by this Oklab distance from word to line to dimmed.
+DIFF_SALIENCE_GAP = 0.015
 BLACK = "#000000"
 DIFF_HUE_COST = 0.02
 # Tie-break weight of the anchored diff search: 1e-3 times two hue gaps of at
@@ -656,16 +658,7 @@ def search_anchored_diff(
     dark = rule["darkSide"]
     if dark not in ("added", "removed"):
         raise ValueError(f"darkSide {dark!r} is neither added nor removed")
-    targets = problem.targets
-    hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
-    hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
-    # Disjoint bands keep added and removed from trading places, the role the
-    # warm and cool halves play in search_diff.
-    apart = abs((hue_added - hue_removed + 180) % 360 - 180)
-    if apart <= 2 * band:
-        raise ValueError(
-            f"diff hue bands overlap: anchors {apart:.1f} degrees apart, band {band}"
-        )
+    hue_added, hue_removed = _diff_anchors(problem, band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
@@ -725,8 +718,128 @@ def search_anchored_diff(
     return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
+def _diff_anchors(problem: Problem, band: float) -> tuple[float, float]:
+    """The added and removed anchor hues in degrees; their bands must be disjoint."""
+    targets = problem.targets
+    hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
+    hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
+    # Disjoint bands keep added and removed from trading places, the role the
+    # warm and cool halves play in search_diff.
+    apart = abs((hue_added - hue_removed + 180) % 360 - 180)
+    if apart <= 2 * band:
+        raise ValueError(
+            f"diff hue bands overlap: anchors {apart:.1f} degrees apart, band {band}"
+        )
+    return hue_added, hue_removed
+
+
+def _salient_side(
+    problem: Problem,
+    role_y: dict[str, float],
+    fg_y: float,
+    hue_deg: float,
+    band: float,
+    min_chroma: float,
+    low: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Every background in the hue band from lightness `low` up that keeps the
+    text floors, as linear RGB, Oklab per vision model, salience and hue gap.
+
+    Salience is the least Oklab distance from the terminal background over the
+    vision models, each model seeing the background too."""
+    t = problem.t
+    rows = []
+    for lightness in np.arange(low, 0.7, 0.01):
+        for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
+            hue = math.radians(degrees % 360)
+            top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+            gap = float(hue_gap(np.array(hue), math.radians(hue_deg)))
+            rows += [
+                (lightness, chroma, hue, gap)
+                for chroma in np.arange(min_chroma, top, 0.005)
+            ]
+    grid = np.array(rows).reshape(-1, 4)
+    lin = np.clip(tps.lch_to_linear(grid[:, :3]), 0, 1)
+    y = lin @ tps.LUMA
+    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+    for name, ry in role_y.items():
+        floor = (
+            t["minDiffDimContrast"] if name in problem.dim else t["minDiffTextContrast"]
+        )
+        ok &= tps.contrast(y, ry) >= floor * CONTRAST_MARGIN
+    lin, gap = lin[ok], grid[ok, 3]
+    sims = problem.models.apply(lin)
+    lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
+    bg_lab = tps.to_oklab(
+        problem.models.apply(np.array([tp.linear_rgb(problem.background)])).reshape(
+            -1, 3
+        )
+    )
+    salience = np.linalg.norm(lab - bg_lab[:, None, :], axis=2).min(axis=0)
+    return lin, lab, salience, gap
+
+
+def search_salient_diff(
+    problem: Problem, roles: dict[str, dict], foreground: str
+) -> dict:
+    """Diff backgrounds that stand out most from the terminal in every vision
+    model while every code role keeps its text contrast on them.
+
+    Each band sits at least DIFF_MIN_STEP above the terminal background in
+    Oklab lightness, so a band never reads as a hole in a gray terminal. The
+    word level takes the most salient pair that keeps the CVD floor between
+    added and removed; the line and dimmed levels each stand DIFF_SALIENCE_GAP
+    less salient than the level above them.
+    """
+    rule = problem.family["diffSearch"]
+    band = float(rule["hueBand"])
+    min_chroma = float(rule.get("minChroma", 0.005))
+    hue_added, hue_removed = _diff_anchors(problem, band)
+    role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
+    fg_y = tp.relative_luminance(foreground)
+    floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
+    low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
+    lin_a, lab_a, sal_a, gap_a = _salient_side(
+        problem, role_y, fg_y, hue_added, band, min_chroma, low
+    )
+    lin_r, lab_r, sal_r, gap_r = _salient_side(
+        problem, role_y, fg_y, hue_removed, band, min_chroma, low
+    )
+    out = {}
+    cap = math.inf
+    for added, removed in (
+        ("diffAddedWord", "diffRemovedWord"),
+        ("diffAdded", "diffRemoved"),
+        ("diffAddedDimmed", "diffRemovedDimmed"),
+    ):
+        keep_a = np.flatnonzero(sal_a <= cap)
+        keep_r = np.flatnonzero(sal_r <= cap)
+        best = None
+        for a in keep_a[np.argsort(-sal_a[keep_a])]:
+            if best is not None and sal_a[a] <= best[0]:
+                break
+            sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r[:, keep_r], axis=2)
+            value = np.minimum(sal_a[a], sal_r[keep_r]) - DIFF_TIE_WEIGHT * (
+                gap_a[a] + gap_r[keep_r]
+            )
+            value[sep.min(axis=0) < floor] = -math.inf
+            r = int(np.argmax(value))
+            if np.isfinite(value[r]) and (best is None or value[r] > best[0]):
+                best = (float(value[r]), int(a), int(keep_r[r]))
+        if best is None:
+            raise ValueError(f"no diff pair meets the floors at {added}")
+        _, a, r = best
+        out[added] = tps.to_hex(lin_a[a][None])[0]
+        out[removed] = tps.to_hex(lin_r[r][None])[0]
+        cap = min(sal_a[a], sal_r[r]) - DIFF_SALIENCE_GAP
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
+
+
 def family_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:
-    """The family's diff search: anchored when it records one, else least chroma."""
+    """The family's diff search: salient or anchored when it records one, else
+    least chroma."""
+    if problem.family.get("diffSearch", {}).get("objective") == "salient":
+        return search_salient_diff(problem, roles, foreground)
     if "diffSearch" in problem.family:
         return search_anchored_diff(problem, roles, foreground)
     return search_diff(problem, roles, foreground)
