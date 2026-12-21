@@ -133,8 +133,8 @@ The least-chroma pair left the removed line band at Oklab lightness 0.18
 `diffSearch` now records `"objective": "salient"` and `"minChroma": 0.04`:
 the search takes, inside the same hue bands, the pair whose least Oklab
 distance from the terminal background over every vision model is largest,
-with each band at least 0.04 above the background in lightness and every code
-role at 4.5:1 on it (3:1 for the comment). The word level takes the most
+with each band at Oklab lightness at least 0.04 above the background and at
+least 0.08, and every code role at 4.5:1 on it (3:1 for the comment). The word level takes the most
 salient pair and the line and dimmed levels each stand 0.015 less salient.
 On black the line backgrounds become #0b2103 and #4a0a42 (Oklab L 0.22 and
 0.29), the word backgrounds #0b2c05 and #510c4c, and the dimmed backgrounds
@@ -146,9 +146,9 @@ the separation floor; 0.015 does.
 
 ### Terminal background
 
-`build --background` and `diff` take the terminal background from the
-spec: contrast floors, simulated contrast, the glare cap, ANSI slot 0 and the
-diff placement follow it. On the dark grays tried (#121212 to #282a36) no
+`build --background` sets the terminal background and records it in the
+spec, and `diff` reads it from the spec: contrast floors, simulated
+contrast, the glare cap, ANSI slot 0 and the diff placement follow it. On the dark grays tried (#121212 to #282a36) no
 start met the stock floors (text 7:1, separation 0.10); Catppuccin missed by
 0.037 at #121212 and 0.085 at #1e1e2e. At text 6.5:1 and separation 0.09,
 Dracula and two Dracula+Catppuccin hybrids passed on #1c1c1e, and Catppuccin
