@@ -90,8 +90,8 @@ DIFF_LIGHTNESS = {
     ("diffAddedWord", "diffRemovedWord"): 0.310,
 }
 DIFF_HUE_COST = 0.02
-# Tie-break weight of the anchored diff search: 1e-3 times a summed hue gap
-# below 1 stays under the 0.0025 chroma step of its grid.
+# Tie-break weight of the anchored diff search: 1e-3 times two hue gaps of at
+# most 1 each stays under the 0.0025 chroma step of its grid.
 DIFF_TIE_WEIGHT = 1e-3
 
 
@@ -546,9 +546,8 @@ def search_anchored_diff(
         gap_a = np.array([c[1] for c in side_a])
         gap_r = np.array([c[1] for c in side_r])
         # The larger chroma of the pair decides; among pairs of equal chroma,
-        # the one nearer both anchor hues wins. Grid chroma steps by 0.0025
-        # and the summed gap stays under 1, so the tie term never outweighs
-        # a chroma step.
+        # the one nearer both anchor hues wins. Each hue gap is at most 1, so
+        # the tie term stays at or under 0.002, below the 0.0025 chroma step.
         best = None
         for a in np.lexsort((gap_a, chroma_a)):
             if best is not None and chroma_a[a] > best[1]:

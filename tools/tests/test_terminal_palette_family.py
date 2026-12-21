@@ -300,8 +300,41 @@ def test_dracula_diff_keeps_green_and_pink_inside_the_band():
         anchor_name = family["diff"]["added" if "Added" in key else "removed"]
         anchor_hue = math.degrees(problem.targets[anchor_name][2])
         _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(color)]))[0]
-        # Hex rounding moves a dark background's hue by up to a few degrees.
-        assert abs((math.degrees(hue) - anchor_hue + 180) % 360 - 180) <= band + 5
+        # The removed side settles on the band edge; rounding to hex moves a
+        # dark background's hue by under one degree.
+        assert abs((math.degrees(hue) - anchor_hue + 180) % 360 - 180) <= band + 1
+
+
+def _lightness(color: str) -> float:
+    return float(tp.linear_to_oklab(tp.linear_rgb(color))[0])
+
+
+def test_dracula_diff_darkens_the_recorded_side_by_its_offset():
+    family, spec, _ = _dracula_problem()
+    levels = family["diffSearch"]["levels"]
+    for added, removed in tf.DIFF_LIGHTNESS:
+        top, offset = levels[added]["lightness"], levels[added]["offset"]
+        assert abs(_lightness(spec["diff"][added]) - top) < 0.005
+        assert abs(_lightness(spec["diff"][removed]) - (top - offset)) < 0.005
+
+
+@pytest.mark.parametrize("dark", ["added", "removed"])
+def test_anchored_diff_darkens_the_named_side(monkeypatch, dark):
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    family["diffSearch"]["darkSide"] = dark
+    calls = []
+    # Empty grids stop the search at its first level, after both sides ran.
+    monkeypatch.setattr(tf, "_diff_grid", lambda *a: calls.append(a[3]) or [])
+    with pytest.raises(ValueError, match="contrast floors"):
+        tf.search_anchored_diff(
+            tf.Problem(family, spec["thresholds"]),
+            spec["codeRoles"],
+            spec["foreground"],
+        )
+    level = family["diffSearch"]["levels"]["diffAdded"]
+    top, low = level["lightness"], level["lightness"] - level["offset"]
+    assert calls == ([low, top] if dark == "added" else [top, low])
 
 
 def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
@@ -314,6 +347,17 @@ def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
     problem = tf.Problem(family, spec["thresholds"])
     with pytest.raises(ValueError, match="no diff pair"):
         tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_claude_status_colors_stay_apart_and_readable():
+    _, spec, _ = _dracula_problem()
+    ui, t = spec["claudeUi"], spec["thresholds"]
+    status = [ui["success"], ui["error"], ui["warning"]]
+    for color in status:
+        assert tp.contrast_ratio(color, spec["background"]) >= t["minDimContrast"]
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        for mode in tp.VISION_MODES:
+            assert tp.cvd_distance(status[a], status[b], mode) >= t["minCvdDistance"]
 
 
 def test_claude_status_colors_take_their_ansi_slots():
