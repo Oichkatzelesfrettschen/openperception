@@ -19,12 +19,17 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from validators.base import Status
+from validators.contrast import contrast_ratio
 from validators.cvd import (
     SIMULATED_DE2000_THRESHOLDS,
     CVDGate,
+    _brettel_simulator,
     brettel_simulate_hex,
     ciede2000,
+    hex_to_srgb,
+    oklab_distance,
     simulated_de2000,
+    srgb_float_to_cielab,
 )
 
 
@@ -209,6 +214,8 @@ def test_default_strong_pair_clears_the_protan_floor():
     assert de >= SIMULATED_DE2000_THRESHOLDS["protan"]
     assert de == pytest.approx(10.56, abs=0.05)
     assert brand["link"] == brand["primaryStrong"]
+    assert round(contrast_ratio(brand["primaryStrong"], "#FFFFFF"), 1) == 11.0
+    assert round(oklab_distance("#3730A3", brand["primaryStrong"]), 3) == 0.031
 
 
 def test_default_pairs_still_under_the_floors_match_ki010():
@@ -227,15 +234,15 @@ def test_default_pairs_still_under_the_floors_match_ki010():
 
 
 def _float_de2000(hex1: str, hex2: str, deficiency: str) -> float:
-    """CIEDE2000 between Brettel 1997 simulations kept in float, never rounded
-    to 8 bits, through the same simulator, CIELAB conversion and formula."""
+    """CIEDE2000 between Brettel 1997 simulations computed in float64 and never
+    quantized: the same simulator and CIELAB step as simulated_de2000, minus
+    the float32 arithmetic and the uint8 truncation of DaltonLens' output."""
     import numpy as np
-    from validators import cvd
 
-    simulate, simulator = cvd._brettel_simulator()
+    simulate, simulator = _brettel_simulator()
 
     def lab(hex_color: str) -> tuple[float, float, float]:
-        srgb = np.array([int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+        srgb = np.array(hex_to_srgb(hex_color))
         linear = np.where(
             srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4
         )
@@ -244,45 +251,62 @@ def _float_de2000(hex1: str, hex2: str, deficiency: str) -> float:
         )
         out = np.clip(out.reshape(3), 0, 1)
         sim = np.where(out <= 0.0031308, 12.92 * out, 1.055 * out ** (1 / 2.4) - 0.055)
-        rows = (
-            (0.4124564, 0.3575761, 0.1804375),
-            (0.2126729, 0.7151522, 0.0721750),
-            (0.0193339, 0.1191920, 0.9503041),
-        )
-        lin = np.where(sim <= 0.04045, sim / 12.92, ((sim + 0.055) / 1.055) ** 2.4)
-        xyz = [float(np.dot(row, lin)) for row in rows]
-        white = [sum(row) for row in rows]
-
-        def f(t: float) -> float:
-            return (
-                t ** (1 / 3) if t > (6 / 29) ** 3 else t / (3 * (6 / 29) ** 2) + 4 / 29
-            )
-
-        fx, fy, fz = (f(v / w) for v, w in zip(xyz, white, strict=True))
-        return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+        return srgb_float_to_cielab([float(v) for v in sim])
 
     return ciede2000(lab(hex1), lab(hex2))
 
 
-def test_eight_bit_rounding_moves_no_brand_pair_past_a_floor():
-    # Measured 2026-12-21: on these tokens the uint8 path of
-    # brettel_simulate_hex differs from the float path by at most 0.31 over
-    # every brand pair of every variant under each deficiency, and changes no
-    # verdict. The darker experimental palettes reach 0.39 and 0.48, and one
-    # experimental pair sits 0.02 under a floor in uint8 and 0.07 over it in
-    # float, so the bound pins these tokens and is no general limit.
+BRAND_ROLES = ("primary", "primaryStrong", "accent", "accentStrong", "link", "text")
+
+
+def _quantization(name: str) -> tuple[int, float, list[tuple]]:
+    """Pairs, worst |gate - float| and verdict flips over every brand pair of
+    every variant, mono included, under each deficiency."""
     root = Path(__file__).resolve().parents[2] / "tokens"
-    tokens = json.loads((root / "color-tokens.json").read_text(encoding="utf-8"))
-    variants = tokens.get("variants", tokens)
-    roles = ("primary", "primaryStrong", "accent", "accentStrong", "link", "text")
-    worst = 0.0
-    for variant in ("default", "protan", "deutan", "tritan"):
-        brand = variants[variant]["brand"]
-        colors = sorted({brand[r] for r in roles if r in brand})
+    tokens = json.loads((root / name).read_text(encoding="utf-8"))
+    pairs, worst, flips = 0, 0.0, []
+    for variant, body in tokens.get("variants", tokens).items():
+        brand = body.get("brand", {})
+        colors = sorted({brand[r] for r in BRAND_ROLES if r in brand})
         for deficiency, floor in SIMULATED_DE2000_THRESHOLDS.items():
             for a, b in itertools.combinations(colors, 2):
                 gate = simulated_de2000(a, b, deficiency)
                 exact = _float_de2000(a, b, deficiency)
+                pairs += 1
                 worst = max(worst, abs(gate - exact))
-                assert (gate >= floor) == (exact >= floor), (variant, a, b, deficiency)
-    assert 0.05 < worst <= 0.35
+                if (gate >= floor) != (exact >= floor):
+                    flips.append((variant, a, b, deficiency))
+    return pairs, worst, flips
+
+
+# Measured 2026-12-21 (UTC), before the bound was written: the figures that
+# specs/VALIDATORS_FRAMEWORK.md (GATE-003) states. The lower bound of 0.05 is
+# a canary: it fails when the float path silently returns the gate value.
+@pytest.mark.parametrize(
+    ("name", "pairs", "worst", "flips"),
+    [
+        ("color-tokens.json", 87, 0.31, []),
+        (
+            "experimental-mauve-burgundy.json",
+            102,
+            0.39,
+            [("deutan", "#352FA5", "#4D45D5", "deutan")],
+        ),
+        ("experimental-red-mahogany.json", 153, 0.48, []),
+    ],
+)
+def test_uint8_truncation_moves_brand_pairs_by_the_recorded_amount(
+    name, pairs, worst, flips
+):
+    got_pairs, got_worst, got_flips = _quantization(name)
+    assert got_pairs == pairs
+    assert got_worst > 0.05
+    assert got_worst == pytest.approx(worst, abs=0.005)
+    assert got_flips == flips
+
+
+def test_the_flipped_pair_fails_on_the_gate_path_and_passes_in_float():
+    gate = simulated_de2000("#352FA5", "#4D45D5", "deutan")
+    exact = _float_de2000("#352FA5", "#4D45D5", "deutan")
+    assert round(gate, 2) == 9.98
+    assert round(exact, 2) == 10.06
