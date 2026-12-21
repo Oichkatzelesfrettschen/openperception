@@ -97,6 +97,9 @@ DIFF_LIGHTNESS = {
 # A diff background sits at least this far from the terminal background in
 # Oklab lightness, or the line band disappears into the terminal.
 DIFF_MIN_STEP = 0.04
+# Each stronger diff level (dimmed, line, word) stands at least this much
+# further from the terminal background than the level below it.
+DIFF_LEVEL_GAP = 0.015
 # The darkest diff background the fallback placement uses.
 DIFF_MIN_LEVEL = 0.08
 BLACK = "#000000"
@@ -451,16 +454,18 @@ def warm(hue: np.ndarray) -> np.ndarray:
     return np.mod(np.degrees(hue) + 60, 360) < 180
 
 
-def clear_of(lightness: float, background: float) -> bool:
-    return abs(lightness - background) >= DIFF_MIN_STEP - 1e-9
+def clear_of(lightness: float, background: float, step: float = DIFF_MIN_STEP) -> bool:
+    return abs(lightness - background) >= step - 1e-9
 
 
-def single_placements(level: float, background: float) -> list[float]:
+def single_placements(
+    level: float, background: float, step: float = DIFF_MIN_STEP
+) -> list[float]:
     """Lightness levels to try for one diff level, best first: the level
     itself when it stands off the terminal background by DIFF_MIN_STEP, else
     the lighter edge of that clearance; the darker edge follows as the
     fallback when the floors rule the lighter one out."""
-    first = level if clear_of(level, background) else background + DIFF_MIN_STEP
+    first = level if clear_of(level, background, step) else background + step
     options = [first]
     darker = background - DIFF_MIN_STEP
     if darker >= DIFF_MIN_LEVEL and darker not in options:
@@ -469,7 +474,7 @@ def single_placements(level: float, background: float) -> list[float]:
 
 
 def pair_placements(
-    l_added: float, l_removed: float, background: float
+    l_added: float, l_removed: float, background: float, step: float = DIFF_MIN_STEP
 ) -> list[tuple[float, float]]:
     """Lightness pairs to try for one diff level, best first.
 
@@ -480,8 +485,8 @@ def pair_placements(
     rule the first out. Against a black background both leave the pair as is.
     """
     light, dark = max(l_added, l_removed), min(l_added, l_removed)
-    if not clear_of(light, background):
-        light = background + DIFF_MIN_STEP
+    if not clear_of(light, background, step):
+        light = background + step
     if not clear_of(dark, background):
         dark = background - DIFF_MIN_STEP
     options = []
@@ -512,9 +517,10 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
     fg_y = tp.relative_luminance(foreground)
     models = problem.models
     out = {}
-    for (added, removed), level in DIFF_LIGHTNESS.items():
+    step = DIFF_MIN_STEP
+    for (added, removed), level in sorted(DIFF_LIGHTNESS.items(), key=lambda kv: kv[1]):
         reason = "no background meets the contrast floors"
-        for lightness in single_placements(level, problem.bg_lightness):
+        for lightness in single_placements(level, problem.bg_lightness, step):
             cands = []
             for hue in np.radians(np.arange(0, 360, 5)):
                 top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
@@ -576,10 +582,11 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
             _, a, r, sep = best
             out[added] = tps.to_hex(lins[a][None])[0]
             out[removed] = tps.to_hex(lins[r][None])[0]
+            step = abs(lightness - problem.bg_lightness) + DIFF_LEVEL_GAP
             break
         else:
             raise ValueError(f"{reason} at {added}")
-    return out
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
 def _diff_grid(
@@ -651,12 +658,15 @@ def search_anchored_diff(
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
     out = {}
-    for added, removed in DIFF_LIGHTNESS:
+    step = DIFF_MIN_STEP
+    for added, removed in sorted(
+        DIFF_LIGHTNESS, key=lambda pair: rule["levels"][pair[0]]["lightness"]
+    ):
         level = rule["levels"][added]
         top, offset = float(level["lightness"]), float(level["offset"])
         pair = (top, top - offset) if dark == "removed" else (top - offset, top)
         reason = "no background meets the contrast floors"
-        for l_added, l_removed in pair_placements(*pair, problem.bg_lightness):
+        for l_added, l_removed in pair_placements(*pair, problem.bg_lightness, step):
             side_a = _diff_grid(problem, role_y, fg_y, l_added, hue_added, band)
             side_r = _diff_grid(problem, role_y, fg_y, l_removed, hue_removed, band)
             if not side_a or not side_r:
@@ -692,10 +702,11 @@ def search_anchored_diff(
             _, _, a, r = best
             out[added] = tps.to_hex(lin_a[a][None])[0]
             out[removed] = tps.to_hex(lin_r[r][None])[0]
+            step = abs(max(l_added, l_removed) - problem.bg_lightness) + DIFF_LEVEL_GAP
             break
         else:
             raise ValueError(f"{reason} at {added}")
-    return out
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
 def family_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:

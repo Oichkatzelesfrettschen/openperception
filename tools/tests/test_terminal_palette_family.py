@@ -335,7 +335,7 @@ def test_anchored_diff_darkens_the_named_side(monkeypatch, dark):
             spec["codeRoles"],
             spec["foreground"],
         )
-    level = family["diffSearch"]["levels"]["diffAdded"]
+    level = family["diffSearch"]["levels"]["diffAddedDimmed"]
     top, low = level["lightness"], level["lightness"] - level["offset"]
     assert calls == ([low, top] if dark == "added" else [top, low])
 
@@ -482,3 +482,17 @@ def test_harmony_figures_read_the_emitted_hex():
         [90] * 4
     )
     assert "| min |diff step|" in th.markdown([f])
+
+
+def test_stronger_diff_level_clears_the_level_below_it():
+    # Against a background of lightness 0.243 the dimmed and line levels both
+    # fall inside the clearance band; the line level then clears the dimmed
+    # level it follows by the level gap.
+    lb = 0.243
+    dimmed = tf.single_placements(0.221, lb)[0]
+    line = tf.single_placements(0.271, lb, abs(dimmed - lb) + tf.DIFF_LEVEL_GAP)[0]
+    assert dimmed == pytest.approx(lb + tf.DIFF_MIN_STEP)
+    assert line - dimmed == pytest.approx(tf.DIFF_LEVEL_GAP)
+    # Against black the nominal levels already differ by more than the gap.
+    assert tf.single_placements(0.271, 0.0, 0.221 + tf.DIFF_LEVEL_GAP) == [0.271]
+    assert tf.single_placements(0.31, 0.0, 0.271 + tf.DIFF_LEVEL_GAP) == [0.31]
