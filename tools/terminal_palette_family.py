@@ -814,6 +814,8 @@ def search_salient_diff(
     ):
         keep_a = np.flatnonzero(sal_a <= cap)
         keep_r = np.flatnonzero(sal_r <= cap)
+        if not len(keep_a) or not len(keep_r):
+            raise ValueError(f"no diff pair meets the floors at {added}")
         best = None
         for a in keep_a[np.argsort(-sal_a[keep_a])]:
             if best is not None and sal_a[a] <= best[0]:

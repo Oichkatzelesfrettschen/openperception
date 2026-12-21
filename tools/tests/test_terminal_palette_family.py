@@ -286,7 +286,7 @@ def _dracula_problem() -> tuple[dict, dict, tf.Problem]:
     return family, spec, tf.Problem(family, spec["thresholds"])
 
 
-def test_dracula_diff_matches_its_anchored_search():
+def test_dracula_diff_matches_its_family_search():
     family, spec, problem = _dracula_problem()
     assert "diffSearch" in family
     assert (
@@ -554,6 +554,8 @@ def test_anchored_diff_keeps_the_family_minimum_chroma(tmp_path):
     family = json.loads(
         (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
     )
+    # The family records the salient objective; this test holds the anchored one.
+    family["diffSearch"].pop("objective", None)
     family["diffSearch"]["minChroma"] = 0.04
     spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
     spec_path.write_text(json.dumps(spec), encoding="utf-8")
@@ -595,3 +597,20 @@ def test_salient_diff_lifts_every_band_off_the_terminal(tmp_path):
     assert lightness(diff["diffRemoved"]) >= 0.22, diff
     floor = max(tf.DIFF_MIN_STEP, tf.DIFF_MIN_LEVEL)
     assert min(lightness(v) for v in diff.values()) >= floor - 0.005, diff
+
+
+def test_salient_diff_refuses_an_empty_side(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    models = problem.models.apply(np.zeros((1, 3))).shape[0]
+    # Added keeps one candidate and removed none, which reached np.argmax on
+    # an empty sequence before the guard.
+    sides = iter(
+        [
+            (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1)),
+            (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0)),
+        ]
+    )
+    monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
+    with pytest.raises(ValueError, match="no diff pair meets the floors"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
