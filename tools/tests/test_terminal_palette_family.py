@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -92,6 +93,9 @@ def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
 
     band = spec["anchor"]["hueBand"]
     scale, add = spec["anchor"]["chromaCeiling"]
+    # A build tolerance lets each identity block, scaled by 10, fall short by
+    # tolerance / 10 in Oklab chroma.
+    slack = spec["anchor"].get("acceptTolerance", 0.0) / 10
     out = []
     for role, record in spec["anchor"]["roles"].items():
         lin = np.array([tp.linear_rgb(spec["codeRoles"][role]["color"])])
@@ -100,16 +104,16 @@ def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
         # Hex rounding moves chroma and hue by under 0.003 and 1 degree.
         if c0 >= tf.CHROMATIC:
             turn = abs((math.degrees(hue) - h0 + 180) % 360 - 180)
-            if turn > band + 1:
+            if turn > band + 1 + math.degrees(slack / max(chroma, 1e-9)):
                 out.append((role, "hue", turn))
-            if chroma > max(scale * c0, c0 + add) + 0.003:
+            if chroma > max(scale * c0, c0 + add) + 0.003 + slack:
                 out.append((role, "ceiling", chroma))
             held = chroma
             if spec["anchor"].get("chromaFloor", "radial") == "radial":
                 held = chroma * math.cos(math.radians(turn))
-            if held < tf.IDENTITY_CHROMA * c0 - 0.003:
+            if held < tf.IDENTITY_CHROMA * c0 - 0.003 - slack:
                 out.append((role, "floor", held))
-        elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003:
+        elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003 + slack:
             out.append((role, "neutral", chroma))
     return out
 
@@ -283,7 +287,7 @@ def _dracula_problem() -> tuple[dict, dict, tf.Problem]:
     return family, spec, tf.Problem(family, spec["thresholds"])
 
 
-def test_dracula_diff_matches_its_anchored_search():
+def test_dracula_diff_matches_its_family_search():
     family, spec, problem = _dracula_problem()
     assert "diffSearch" in family
     assert (
@@ -309,13 +313,27 @@ def _lightness(color: str) -> float:
     return float(tp.linear_to_oklab(tp.linear_rgb(color))[0])
 
 
-def test_dracula_diff_darkens_the_recorded_side_by_its_offset():
+def test_anchored_diff_darkens_the_recorded_side_by_its_offset():
     family, spec, _ = _dracula_problem()
     levels = family["diffSearch"]["levels"]
+    diff = tf.search_anchored_diff(
+        tf.Problem(family, spec["thresholds"]), spec["codeRoles"], spec["foreground"]
+    )
     for added, removed in tf.DIFF_LIGHTNESS:
         top, offset = levels[added]["lightness"], levels[added]["offset"]
-        assert abs(_lightness(spec["diff"][added]) - top) < 0.005
-        assert abs(_lightness(spec["diff"][removed]) - (top - offset)) < 0.005
+        assert abs(_lightness(diff[added]) - top) < 0.005
+        assert abs(_lightness(diff[removed]) - (top - offset)) < 0.005
+
+
+def test_dracula_spec_diff_is_the_salient_pair_off_black():
+    family, spec, _ = _dracula_problem()
+    assert family["diffSearch"]["objective"] == "salient"
+    diff = spec["diff"]
+    # The least-chroma anchored pair left removed at L 0.18 (#1a0a20).
+    assert _lightness(diff["diffRemoved"]) >= 0.28
+    assert min(_lightness(v) for v in diff.values()) >= tf.DIFF_MIN_LEVEL - 0.005
+    problem = tf.Problem(family, spec["thresholds"])
+    assert diff == tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
 @pytest.mark.parametrize("dark", ["added", "removed"])
@@ -332,7 +350,7 @@ def test_anchored_diff_darkens_the_named_side(monkeypatch, dark):
             spec["codeRoles"],
             spec["foreground"],
         )
-    level = family["diffSearch"]["levels"]["diffAdded"]
+    level = family["diffSearch"]["levels"]["diffAddedDimmed"]
     top, low = level["lightness"], level["lightness"] - level["offset"]
     assert calls == ([low, top] if dark == "added" else [top, low])
 
@@ -390,3 +408,285 @@ def test_claude_status_colors_take_their_ansi_slots():
     ui = tf.claude_ui(base, {"claudeStatus": {"success": 2}}, spec["ansi"])
     assert ui == {"success": spec["ansi"][2], "other": "#000002"}
     assert base["success"] == "#000001"
+
+
+GRAY = "#282a36"
+
+
+def test_placements_leave_a_pair_alone_against_black():
+    assert tf.pair_placements(0.271, 0.181, 0.0) == [(0.271, 0.181)]
+    assert tf.single_placements(0.271, 0.0) == [0.271]
+
+
+def test_pair_placements_clear_the_background_and_never_shrink_the_offset():
+    bg = tp.linear_rgb(GRAY)
+    import terminal_palette_search as tps
+
+    lb = float(tps.to_oklab(np.array([bg]))[0, 0])
+    for l_added, l_removed in ((0.271, 0.181), (0.29, 0.22), (0.221, 0.131)):
+        options = tf.pair_placements(l_added, l_removed, lb)
+        assert options
+        for added, removed in options[:1]:
+            assert tf.clear_of(added, lb) and tf.clear_of(removed, lb)
+            assert added - removed >= l_added - l_removed - 1e-12
+        for added, removed in options:
+            assert tf.clear_of(added, lb) and tf.clear_of(removed, lb)
+            assert removed >= tf.DIFF_MIN_LEVEL
+
+
+def test_single_placement_prefers_the_lighter_edge_then_the_darker():
+    assert tf.single_placements(0.271, 0.29) == pytest.approx([0.33, 0.25])
+    # A level that must clear the one before it by 0.084 keeps that clearance
+    # below the background too.
+    assert tf.single_placements(0.271, 0.29, 0.084) == pytest.approx([0.374, 0.206])
+
+
+def test_problem_background_sets_the_contrast_reference():
+    family, spec, _ = _dracula_problem()
+    black = tf.Problem(family, spec["thresholds"])
+    gray = tf.Problem(family, spec["thresholds"], background=GRAY)
+    assert black.bg_y == 0.0
+    assert gray.bg_y == pytest.approx(tp.relative_luminance(GRAY))
+    x = black.start(None)
+    # The same colors read lower against a lighter background, in every block.
+    g, b = gray.constraints(x), black.constraints(x)
+    # Role contrast falls on the lighter background; the glare cap block rises.
+    assert (g < b - 1e-6).any() and (g > b + 1e-6).any()
+    assert gray.bg_seen.shape[1] == 1
+
+
+def test_glare_cap_follows_the_background():
+    white = np.array([0.92, 0.0, 0.0])
+    capped = tf.glare_capped(white, 8.0, 0.0, GRAY)
+    assert tp.contrast_ratio(tf.to_hex(capped), GRAY) <= 8.0
+    assert tp.contrast_ratio(tf.to_hex(white), GRAY) > 8.0
+    assert tf.glare_capped(white, 100.0, 0.0, GRAY) is white
+
+
+def test_ansi_slot_zero_is_the_background():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"], background=GRAY)
+    lch = problem.start(None)
+    lch = problem.lch(lch)
+    assert tf.build_ansi(problem, lch)[0] == GRAY
+    black = tf.Problem(family, spec["thresholds"])
+    assert tf.build_ansi(black, black.lch(black.start(None)))[0] == "#000000"
+
+
+def test_build_refuses_a_malformed_background(capsys):
+    with pytest.raises(SystemExit):
+        tf.main(
+            [
+                "build",
+                "--family",
+                str(ROOT / "tokens" / "upstream" / "dracula.json"),
+                "--background",
+                "gray",
+            ]
+        )
+    assert "not #rrggbb" in capsys.readouterr().err
+
+
+def test_harmony_figures_read_the_emitted_hex():
+    import terminal_palette_harmony as th
+
+    spec = tp.load_spec(ROOT / "tokens" / "terminal-dracula-daltonized.json")
+    f = th.figures(spec)
+    assert f["background"] == "#000000" and f["backgroundLightness"] == 0.0
+    assert f["minRoleContrast"] >= spec["thresholds"]["minDimContrast"]
+    assert 0 < f["hueEvenness"] <= 1
+    assert all(d["step"] > 0 for d in f["diff"].values())
+    assert th.hue_gaps(np.radians([0, 90, 180, 270])).tolist() == pytest.approx(
+        [90] * 4
+    )
+    table = th.markdown([f])
+    assert "| min \\|diff step\\| |" in table
+    # Escaped bars keep the header, the delimiter and each row at one cell count.
+    widths = {len(re.split(r"(?<!\\)\|", line)) for line in table.splitlines()}
+    assert widths == {11}
+
+
+def test_stronger_diff_level_clears_the_level_below_it():
+    # Against a background of lightness 0.243 the dimmed and line levels both
+    # fall inside the clearance band; the line level then clears the dimmed
+    # level it follows by the level gap.
+    lb = 0.243
+    dimmed = tf.single_placements(0.221, lb)[0]
+    line = tf.single_placements(0.271, lb, abs(dimmed - lb) + tf.DIFF_LEVEL_GAP)[0]
+    assert dimmed == pytest.approx(lb + tf.DIFF_MIN_STEP)
+    assert line - dimmed == pytest.approx(tf.DIFF_LEVEL_GAP)
+    # Against black the nominal levels already differ by more than the gap.
+    assert tf.single_placements(0.271, 0.0, 0.221 + tf.DIFF_LEVEL_GAP) == [0.271]
+    assert tf.single_placements(0.31, 0.0, 0.271 + tf.DIFF_LEVEL_GAP) == [0.31]
+
+
+def test_build_widens_margins_when_the_emitted_spec_fails_check(monkeypatch):
+    seen = []
+
+    def fake(family, base, seeds, iters, tolerance, background, boost):
+        seen.append(boost)
+        if boost < 2.0:
+            raise tf.CheckFailed("rounded hex misses a floor")
+        return {"anchor": {}}
+
+    monkeypatch.setattr(tf, "build_at", fake)
+    spec = tf.build({}, {}, [0], 1)
+    assert seen == [1.0, 2.0] and spec["anchor"]["marginBoost"] == 2.0
+    monkeypatch.setattr(
+        tf, "build_at", lambda *a: (_ for _ in ()).throw(tf.CheckFailed("x"))
+    )
+    with pytest.raises(tf.CheckFailed):
+        tf.build({}, {}, [0], 1)
+
+
+def test_problem_margins_scale_with_the_boost():
+    family, spec, _ = _dracula_problem()
+    wide = tf.Problem(family, spec["thresholds"], boost=4.0)
+    assert wide.sep_margin == pytest.approx(1.12)
+    assert tf.Problem(family, spec["thresholds"]).sep_margin == tf.SEPARATION_MARGIN
+
+
+def _oklch_chroma(hex_color):
+    import terminal_palette_search as tps
+
+    lab = tps.to_oklab(np.array([tp.linear_rgb(hex_color)]))[0]
+    return math.hypot(lab[1], lab[2])
+
+
+def test_anchored_diff_keeps_the_family_minimum_chroma(tmp_path):
+    _, spec, _ = _dracula_problem()
+    # Looser floors let the least-chroma search settle near gray (about
+    # 0.02 at these floors); the family's minChroma holds it up.
+    spec = json.loads(json.dumps(spec))
+    spec["thresholds"].update({"minTextContrast": 6.5, "minCvdDistance": 0.09})
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    # The family records the salient objective; this test holds the anchored one.
+    family["diffSearch"].pop("objective", None)
+    family["diffSearch"]["minChroma"] = 0.04
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path)]
+    tf.main(["diff", *args, "--out", str(out)])
+    built = json.loads(out.read_text(encoding="utf-8"))
+    assert not [f for f in tp.check(built) if f.status == "FAIL"]
+    # Hex rounding moves Oklch chroma by under 0.005 at these lightnesses.
+    chroma = {
+        k: round(_oklch_chroma(v), 4)
+        for k, v in built["diff"].items()
+        if k.startswith("diff")
+    }
+    assert min(chroma.values()) >= 0.035, chroma
+
+
+def test_salient_diff_lifts_every_band_off_the_terminal(tmp_path):
+    _, spec, _ = _dracula_problem()
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    family["diffSearch"].update(objective="salient", minChroma=0.04)
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path)]
+    tf.main(["diff", *args, "--out", str(out)])
+    built = json.loads(out.read_text(encoding="utf-8"))
+    assert not [f for f in tp.check(built) if f.status == "FAIL"]
+    import terminal_palette_search as tps
+
+    def lightness(hex_color):
+        return float(tps.to_oklab(np.array([tp.linear_rgb(hex_color)]))[0, 0])
+
+    diff = built["diff"]
+    # The least-chroma anchored search leaves the removed line band at L 0.18,
+    # near black on an OLED terminal.
+    assert lightness(diff["diffRemoved"]) >= 0.22, diff
+    floor = max(tf.DIFF_MIN_STEP, tf.DIFF_MIN_LEVEL)
+    assert min(lightness(v) for v in diff.values()) >= floor - 0.005, diff
+
+
+def test_salient_diff_refuses_an_empty_side(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    models = problem.models.apply(np.zeros((1, 3))).shape[0]
+    # Added keeps one candidate and removed none, which reached np.argmax on
+    # an empty sequence before the guard.
+    sides = iter(
+        [
+            (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1)),
+            (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0)),
+        ]
+    )
+    monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
+    with pytest.raises(ValueError, match="no diff pair meets the floors"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_diff_grid_widens_its_contrast_margin_with_the_build_boost():
+    family, spec, _ = _dracula_problem()
+    role_y = {
+        n: tp.relative_luminance(r["color"]) for n, r in spec["codeRoles"].items()
+    }
+    fg_y = tp.relative_luminance(spec["foreground"])
+    hue = math.degrees(tf.anchor(family)[family["diff"]["removed"]][2])
+
+    def count(boost: float) -> int:
+        problem = tf.Problem(family, spec["thresholds"], boost=boost)
+        return sum(
+            len(tf._diff_grid(problem, role_y, fg_y, lightness, hue, 30.0))
+            for lightness in np.arange(0.2, 0.36, 0.02)
+        )
+
+    # A retry at a wider margin must narrow the diff candidates too.
+    assert count(4.0) < count(1.0)
+
+
+def test_diff_refuses_a_family_whose_thresholds_differ_from_the_spec(tmp_path):
+    _, spec, _ = _dracula_problem()
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    family["thresholds"] = dict(family.get("thresholds", {}), minAchromatDistance=0.06)
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path), "--out", str(out)]
+    with pytest.raises(SystemExit, match="minAchromatDistance"):
+        tf.main(["diff", *args])
+    assert not out.exists()
+
+
+def test_sweep_measures_text_contrast_against_the_spec_background(monkeypatch):
+    import terminal_palette_sweep as sweep
+
+    _, spec, _ = _dracula_problem()
+    every_model = sweep.models
+    monkeypatch.setattr(sweep, "models", lambda: every_model()[:1])
+    black = next(r for r in sweep.sweep(spec) if "lowTextContrast" in r)
+    gray = dict(spec, background="#3a3a3a")
+    lifted = next(r for r in sweep.sweep(gray) if "lowTextContrast" in r)
+    assert lifted["lowTextContrast"][1] < black["lowTextContrast"][1] - 1
+
+
+def test_family_build_tolerance_decides_acceptance(monkeypatch):
+    family, spec, _ = _dracula_problem()
+
+    class Accepted(Exception):
+        pass
+
+    def project(self, seed, iters):
+        return np.zeros((len(family["roles"]), 3)), 0.0, -0.005
+
+    def accepted(*args, **kwargs):
+        raise Accepted
+
+    monkeypatch.setattr(tf.Problem, "project", project)
+    monkeypatch.setattr(tf, "glare_capped", accepted)
+    with pytest.raises(ValueError, match="no start met"):
+        tf.build_at(family, spec, [0], 1, None, "#000000", 1.0)
+    with pytest.raises(Accepted):
+        tf.build_at(
+            dict(family, buildTolerance=0.01), spec, [0], 1, None, "#000000", 1.0
+        )

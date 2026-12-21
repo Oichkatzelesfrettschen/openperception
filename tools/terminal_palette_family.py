@@ -15,7 +15,8 @@ WHAT: `anchor` merges the dark flavors of a family file in tokens/upstream/
      Machado 2009, Viénot 1999 and Brettel 1997 models; diff backgrounds take
      the least chroma that keeps added and removed apart under every model,
      inside a hue band around the family's diff anchors with one side darker
-     when the family file records a diffSearch rule. `diff` reruns only the
+     when the family file records a diffSearch rule, or, under its salient
+     objective, the pair farthest from the terminal background in every model. `diff` reruns only the
      diff backgrounds and the claudeStatus colors on a committed spec.
      The projection runs scipy.optimize SLSQP from the anchor and from
      perturbed starts; scipy is a development dependency.
@@ -32,6 +33,7 @@ import argparse
 import itertools
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -77,8 +79,14 @@ CEILINGS = ((1.5, 0.04), (2.0, 0.06), (2.5, 0.08), (4.0, 0.2))
 HUE_BANDS = (10.0, 20.0, 30.0, 45.0)
 SEPARATION_MARGIN = 1.03
 CONTRAST_MARGIN = 1.01
+# Multiples of both margins build tries in turn when hex rounding breaks a floor.
+MARGIN_BOOSTS = (1.0, 2.0, 4.0)
 PENALTY_WEIGHT = 50.0
 LIGHTNESS_CAP = 0.92
+# A start is accepted when its worst scaled constraint reaches -tolerance: the
+# family's buildTolerance, or BUILD_TOLERANCE. A tolerance of 0.01 spends the
+# whole contrast margin, so build also runs check on the emitted spec.
+BUILD_TOLERANCE = 1e-6
 BRIGHT_LIFT = 0.07
 BRIGHT_CHROMA = 0.85
 BRETTEL_SEVERITIES = (0.25, 0.5, 0.75, 1.0)
@@ -89,6 +97,17 @@ DIFF_LIGHTNESS = {
     ("diffAddedDimmed", "diffRemovedDimmed"): 0.221,
     ("diffAddedWord", "diffRemovedWord"): 0.310,
 }
+# A diff background sits at least this far from the terminal background in
+# Oklab lightness, or the line band disappears into the terminal.
+DIFF_MIN_STEP = 0.04
+# Each stronger diff level (dimmed, line, word) stands at least this much
+# further from the terminal background than the level below it.
+DIFF_LEVEL_GAP = 0.015
+# The darkest diff background the fallback placement uses.
+DIFF_MIN_LEVEL = 0.08
+# Salience steps down by this Oklab distance from word to line to dimmed.
+DIFF_SALIENCE_GAP = 0.015
+BLACK = "#000000"
 DIFF_HUE_COST = 0.02
 # Tie-break weight of the anchored diff search: 1e-3 times two hue gaps of at
 # most 1 each stays under the 0.0025 chroma step of its grid.
@@ -152,10 +171,17 @@ class Problem:
         band: float = 45.0,
         ceiling: tuple[float, float] = CEILINGS[-1],
         floor: str = "radial",
+        background: str = BLACK,
+        boost: float = 1.0,
     ) -> None:
         if floor not in FLOOR_FORMS:
             raise ValueError(f"floor form {floor!r} not in {FLOOR_FORMS}")
         self.family = family
+        self.background = background.lower()
+        # Scales the separation and contrast margins above 1; build raises it
+        # when the rounded hex of the best start misses a floor.
+        self.sep_margin = 1 + (SEPARATION_MARGIN - 1) * boost
+        self.contrast_margin = 1 + (CONTRAST_MARGIN - 1) * boost
         self.floor = floor
         self.band = band
         self.ceiling_rule = ceiling
@@ -228,6 +254,12 @@ class Problem:
         self.radial = np.stack([np.cos(hue), np.sin(hue)], 1)
         self.tangent = np.stack([-np.sin(hue), np.cos(hue)], 1)
         self.models = Models()
+        bg_lin = np.array([tp.linear_rgb(self.background)])
+        self.bg_y = float(bg_lin[0] @ tps.LUMA)
+        self.bg_lightness = float(tps.to_oklab(bg_lin)[0, 0])
+        # Each model sees the background too; a gray background stays near its
+        # own luminance and a tinted one shifts by a few percent.
+        self.bg_seen = self.models.apply(bg_lin) @ tps.LUMA
 
     def lch(self, x: np.ndarray) -> np.ndarray:
         lab = x.reshape(-1, 3)
@@ -270,16 +302,19 @@ class Problem:
         sep = np.linalg.norm(
             oklab[:, self.pairs[:, 0]] - oklab[:, self.pairs[:, 1]], axis=2
         )
-        blocks = [10 * (sep.ravel() - t["minCvdDistance"] * SEPARATION_MARGIN)]
+        blocks = [10 * (sep.ravel() - t["minCvdDistance"] * self.sep_margin)]
         y = lin @ tps.LUMA
-        normal = tps.contrast(y)
+        normal = tps.contrast(y, self.bg_y)
         blocks.append(
-            (normal - self.contrast_floor * CONTRAST_MARGIN) / self.contrast_floor
+            (normal - self.contrast_floor * self.contrast_margin) / self.contrast_floor
         )
         blocks.append((t["maxContrast"] - normal) / t["maxContrast"])
-        seen = tps.contrast(sims[self.models.dichromat][:, self.role_var] @ tps.LUMA)
+        seen = tps.contrast(
+            sims[self.models.dichromat][:, self.role_var] @ tps.LUMA,
+            self.bg_seen[self.models.dichromat],
+        )
         blocks.append(
-            ((seen - self.role_floor * CONTRAST_MARGIN) / self.role_floor).ravel()
+            ((seen - self.role_floor * self.contrast_margin) / self.role_floor).ravel()
         )
         blocks.append(10 * (LIGHTNESS_CAP - lab[self.role_var, 0]))
         blocks.append(self.identity(x))
@@ -287,7 +322,7 @@ class Problem:
         if floor is not None and len(self.style_pairs):
             gray = np.cbrt(np.clip(y[self.role_var], 0, None))
             gap = gray[self.style_pairs[:, 0]] - gray[self.style_pairs[:, 1]]
-            blocks.append(10 * (self.style_sign * gap - floor * SEPARATION_MARGIN))
+            blocks.append(10 * (self.style_sign * gap - floor * self.sep_margin))
         blocks.append(10 * lin_raw.ravel())
         blocks.append(10 * (1 - lin_raw.ravel()))
         return np.concatenate(blocks)
@@ -359,11 +394,46 @@ class Problem:
         return self.lch(x), self.distance(x), worst
 
 
-def bright(lch: np.ndarray) -> np.ndarray:
+def glare_capped(
+    lch: np.ndarray, max_contrast: float, low: float = 0.0, background: str = BLACK
+) -> np.ndarray:
+    """The color, darkened toward lightness `low` until its hex meets the
+    glare cap that check holds every emitted color to on the background;
+    a color under the cap returns unchanged. `low` must lie under the cap,
+    since the bisection returns it when no lighter point does."""
+    hue = float(lch[2])
+
+    def at(lightness: float) -> np.ndarray:
+        return np.array(
+            [lightness, min(float(lch[1]), tps.max_chroma(lightness, hue)), hue]
+        )
+
+    def glare(color: np.ndarray) -> bool:
+        return tp.contrast_ratio(to_hex(color), background) > max_contrast
+
+    if not glare(lch):
+        return lch
+    high = float(lch[0])
+    for _ in range(40):
+        middle = (low + high) / 2
+        if glare(at(middle)):
+            high = middle
+        else:
+            low = middle
+    return at(low)
+
+
+def bright(
+    lch: np.ndarray, max_contrast: float = math.inf, background: str = BLACK
+) -> np.ndarray:
+    """The bright slot: lighter by BRIGHT_LIFT, chroma scaled by BRIGHT_CHROMA,
+    and no lighter than the glare cap allows."""
     lightness = min(float(lch[0]) + BRIGHT_LIFT, LIGHTNESS_CAP)
     hue = float(lch[2])
     chroma = min(float(lch[1]) * BRIGHT_CHROMA, tps.max_chroma(lightness, hue))
-    return np.array([lightness, chroma, hue])
+    return glare_capped(
+        np.array([lightness, chroma, hue]), max_contrast, float(lch[0]), background
+    )
 
 
 def to_hex(lch: np.ndarray) -> str:
@@ -375,10 +445,11 @@ def build_ansi(problem: Problem, lch: np.ndarray) -> list[str]:
     ansi = {int(k): v for k, v in problem.family["ansi"].items()}
     of = {n: lch[i] for n, i in problem.index.items()}
     plain = of[roles["plain"]["color"]]
-    slots = ["#000000"]
+    slots = [problem.background]
     slots += [to_hex(of[ansi[s]]) for s in range(1, 7)]
     slots += [to_hex(plain), to_hex(of[roles["comment"]["color"]])]
-    slots += [to_hex(bright(of[ansi[s]])) for s in range(1, 7)]
+    cap = problem.t["maxContrast"]
+    slots += [to_hex(bright(of[ansi[s]], cap, problem.background)) for s in range(1, 7)]
     slots.append(to_hex(np.array([LIGHTNESS_CAP, 0.0, 0.0])))
     slots[12] = to_hex(of[roles["keyword"]["color"]])
     return slots
@@ -394,6 +465,60 @@ def warm(hue: np.ndarray) -> np.ndarray:
     return np.mod(np.degrees(hue) + 60, 360) < 180
 
 
+def clear_of(lightness: float, background: float, step: float = DIFF_MIN_STEP) -> bool:
+    return abs(lightness - background) >= step - 1e-9
+
+
+def single_placements(
+    level: float, background: float, step: float = DIFF_MIN_STEP
+) -> list[float]:
+    """Lightness levels to try for one diff level, best first: the level
+    itself when it stands off the terminal background by step, else the
+    lighter edge of that clearance; the darker edge of the same clearance
+    follows as the fallback when the floors rule the lighter one out, so a
+    level placed below the background still clears the level before it."""
+    first = level if clear_of(level, background, step) else background + step
+    options = [first]
+    darker = background - step
+    if darker >= DIFF_MIN_LEVEL and darker not in options:
+        options.append(darker)
+    return options
+
+
+def pair_placements(
+    l_added: float, l_removed: float, background: float, step: float = DIFF_MIN_STEP
+) -> list[tuple[float, float]]:
+    """Lightness pairs to try for one diff level, best first.
+
+    Lighter placement keeps the pair's order and offset: a side inside the
+    clearance band moves out of it, the lighter side up and the darker side
+    down, so the offset only grows. Darker placement shifts both sides down
+    together until both clear the band; it is the fallback when the floors
+    rule the first out. Against a black background both leave the pair as is.
+    """
+    light, dark = max(l_added, l_removed), min(l_added, l_removed)
+    if not clear_of(light, background, step):
+        light = background + step
+    if not clear_of(dark, background):
+        dark = background - DIFF_MIN_STEP
+    options = []
+    if dark >= DIFF_MIN_LEVEL:
+        options.append((light, dark))
+    for shift in np.arange(0.0, 0.3, 0.005):
+        down = (max(l_added, l_removed) - shift, min(l_added, l_removed) - shift)
+        if down[1] < DIFF_MIN_LEVEL:
+            break
+        if all(clear_of(v, background) for v in down):
+            options.append(down)
+            break
+    placed = []
+    for light, dark in options:
+        pair = (light, dark) if l_added >= l_removed else (dark, light)
+        if pair not in placed:
+            placed.append(pair)
+    return placed
+
+
 def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:
     """Least-chroma added and removed backgrounds per diff level."""
     t = problem.t
@@ -404,63 +529,76 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
     fg_y = tp.relative_luminance(foreground)
     models = problem.models
     out = {}
-    for (added, removed), lightness in DIFF_LIGHTNESS.items():
-        cands = []
-        for hue in np.radians(np.arange(0, 360, 5)):
-            top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
-            for chroma in np.arange(0.01, top, 0.005):
-                lin = np.clip(
-                    tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
-                )
-                y = float(lin @ tps.LUMA)
-                ok = (
-                    tps.contrast(np.array(fg_y), y)
-                    >= t["minDiffTextContrast"] * CONTRAST_MARGIN
-                )
-                ok = ok and all(
-                    tps.contrast(np.array(ry), y)
-                    >= CONTRAST_MARGIN
-                    * (
-                        t["minDiffDimContrast"]
-                        if n in problem.dim
-                        else t["minDiffTextContrast"]
+    step = DIFF_MIN_STEP
+    for (added, removed), level in sorted(DIFF_LIGHTNESS.items(), key=lambda kv: kv[1]):
+        reason = "no background meets the contrast floors"
+        for lightness in single_placements(level, problem.bg_lightness, step):
+            cands = []
+            for hue in np.radians(np.arange(0, 360, 5)):
+                top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+                for chroma in np.arange(0.01, top, 0.005):
+                    lin = np.clip(
+                        tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
                     )
-                    for n, ry in role_y.items()
-                )
-                if ok:
-                    cands.append((float(chroma), float(hue), lin))
-        lins = np.stack([c[2] for c in cands])
-        sims = models.apply(lins)
-        lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
-        chroma = np.array([c[0] for c in cands])
-        hue = np.array([c[1] for c in cands])
+                    y = float(lin @ tps.LUMA)
+                    ok = (
+                        tps.contrast(np.array(fg_y), y)
+                        >= t["minDiffTextContrast"] * problem.contrast_margin
+                    )
+                    ok = ok and all(
+                        tps.contrast(np.array(ry), y)
+                        >= problem.contrast_margin
+                        * (
+                            t["minDiffDimContrast"]
+                            if n in problem.dim
+                            else t["minDiffTextContrast"]
+                        )
+                        for n, ry in role_y.items()
+                    )
+                    if ok:
+                        cands.append((float(chroma), float(hue), lin))
+            if not cands:
+                reason = "no background meets the contrast floors"
+                continue
+            lins = np.stack([c[2] for c in cands])
+            sims = models.apply(lins)
+            lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
+            chroma = np.array([c[0] for c in cands])
+            hue = np.array([c[1] for c in cands])
 
-        cost_a = chroma + DIFF_HUE_COST * hue_gap(hue, hue_added)
-        cost_r = chroma + DIFF_HUE_COST * hue_gap(hue, hue_removed)
-        # Each side stays in the warm or cool half of the hue circle that its
-        # family anchor occupies, so added and removed never trade places.
-        side = warm(hue)
-        cost_a[side != warm(np.array([hue_added]))[0]] = np.inf
-        cost_r[side != warm(np.array([hue_removed]))[0]] = np.inf
-        floor = t["minCvdDistance"] * SEPARATION_MARGIN
-        best = None
-        for a in np.argsort(cost_a):
-            if not np.isfinite(cost_a[a]) or (
-                best is not None and cost_a[a] >= best[0]
-            ):
-                break
-            sep = np.linalg.norm(lab[:, a][:, None] - lab, axis=2).min(axis=0)
-            pair_cost = np.maximum(cost_a[a], cost_r)
-            pair_cost[sep < floor] = np.inf
-            r = int(np.argmin(pair_cost))
-            if np.isfinite(pair_cost[r]) and (best is None or pair_cost[r] < best[0]):
-                best = (float(pair_cost[r]), int(a), r, float(sep[r]))
-        if best is None:
-            raise ValueError(f"no diff pair meets the floors at {added}")
-        _, a, r, sep = best
-        out[added] = tps.to_hex(lins[a][None])[0]
-        out[removed] = tps.to_hex(lins[r][None])[0]
-    return out
+            cost_a = chroma + DIFF_HUE_COST * hue_gap(hue, hue_added)
+            cost_r = chroma + DIFF_HUE_COST * hue_gap(hue, hue_removed)
+            # Each side stays in the warm or cool half of the hue circle that its
+            # family anchor occupies, so added and removed never trade places.
+            side = warm(hue)
+            cost_a[side != warm(np.array([hue_added]))[0]] = np.inf
+            cost_r[side != warm(np.array([hue_removed]))[0]] = np.inf
+            floor = t["minCvdDistance"] * problem.sep_margin
+            best = None
+            for a in np.argsort(cost_a):
+                if not np.isfinite(cost_a[a]) or (
+                    best is not None and cost_a[a] >= best[0]
+                ):
+                    break
+                sep = np.linalg.norm(lab[:, a][:, None] - lab, axis=2).min(axis=0)
+                pair_cost = np.maximum(cost_a[a], cost_r)
+                pair_cost[sep < floor] = np.inf
+                r = int(np.argmin(pair_cost))
+                if np.isfinite(pair_cost[r]) and (
+                    best is None or pair_cost[r] < best[0]
+                ):
+                    best = (float(pair_cost[r]), int(a), r, float(sep[r]))
+            if best is None:
+                reason = "no diff pair meets the floors"
+                continue
+            _, a, r, sep = best
+            out[added] = tps.to_hex(lins[a][None])[0]
+            out[removed] = tps.to_hex(lins[r][None])[0]
+            step = abs(lightness - problem.bg_lightness) + DIFF_LEVEL_GAP
+            break
+        else:
+            raise ValueError(f"{reason} at {added}")
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
 def _diff_grid(
@@ -470,6 +608,7 @@ def _diff_grid(
     lightness: float,
     hue_deg: float,
     band: float,
+    min_chroma: float = 0.005,
 ) -> list[tuple[float, float, np.ndarray]]:
     """Backgrounds at one lightness within the hue band that keep every floor,
     as (chroma, hue gap to the anchor as a fraction of a half turn, linear RGB)."""
@@ -478,18 +617,18 @@ def _diff_grid(
     for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
         hue = math.radians(degrees % 360)
         top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
-        for chroma in np.arange(0.005, top, 0.0025):
+        for chroma in np.arange(min_chroma, top, 0.0025):
             lin = np.clip(
                 tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
             )
             y = float(lin @ tps.LUMA)
             ok = (
                 tps.contrast(np.array(fg_y), y)
-                >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+                >= t["minDiffTextContrast"] * problem.contrast_margin
             )
             ok = ok and all(
                 tps.contrast(np.array(ry), y)
-                >= CONTRAST_MARGIN
+                >= problem.contrast_margin
                 * (
                     t["minDiffDimContrast"]
                     if n in problem.dim
@@ -515,9 +654,75 @@ def search_anchored_diff(
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
+    # The least chroma a band may take; least-chroma search on a gray
+    # terminal otherwise settles on near-gray bands that separate by
+    # lightness alone.
+    min_chroma = float(rule.get("minChroma", 0.005))
     dark = rule["darkSide"]
     if dark not in ("added", "removed"):
         raise ValueError(f"darkSide {dark!r} is neither added nor removed")
+    hue_added, hue_removed = _diff_anchors(problem, band)
+    role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
+    fg_y = tp.relative_luminance(foreground)
+    floor = problem.t["minCvdDistance"] * problem.sep_margin
+    out = {}
+    step = DIFF_MIN_STEP
+    for added, removed in sorted(
+        DIFF_LIGHTNESS, key=lambda pair: rule["levels"][pair[0]]["lightness"]
+    ):
+        level = rule["levels"][added]
+        top, offset = float(level["lightness"]), float(level["offset"])
+        pair = (top, top - offset) if dark == "removed" else (top - offset, top)
+        reason = "no background meets the contrast floors"
+        for l_added, l_removed in pair_placements(*pair, problem.bg_lightness, step):
+            side_a = _diff_grid(
+                problem, role_y, fg_y, l_added, hue_added, band, min_chroma
+            )
+            side_r = _diff_grid(
+                problem, role_y, fg_y, l_removed, hue_removed, band, min_chroma
+            )
+            if not side_a or not side_r:
+                reason = "no background meets the contrast floors"
+                continue
+            lin_a = np.stack([c[2] for c in side_a])
+            lin_r = np.stack([c[2] for c in side_r])
+            lab_a, lab_r = (
+                tps.to_oklab(s.reshape(-1, 3)).reshape(s.shape)
+                for s in (problem.models.apply(lin_a), problem.models.apply(lin_r))
+            )
+            chroma_a = np.array([c[0] for c in side_a])
+            chroma_r = np.array([c[0] for c in side_r])
+            gap_a = np.array([c[1] for c in side_a])
+            gap_r = np.array([c[1] for c in side_r])
+            # The larger chroma of the pair decides; among pairs of equal chroma,
+            # the one nearer both anchor hues wins. Each hue gap is at most 1, so
+            # the tie term stays at or under 0.002, below the 0.0025 chroma step.
+            best = None
+            for a in np.lexsort((gap_a, chroma_a)):
+                if best is not None and chroma_a[a] > best[1]:
+                    break
+                sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r, axis=2).min(axis=0)
+                pair = np.maximum(chroma_a[a], chroma_r)
+                key = pair + DIFF_TIE_WEIGHT * (gap_a[a] + gap_r)
+                key[sep < floor] = np.inf
+                r = int(np.argmin(key))
+                if np.isfinite(key[r]) and (best is None or key[r] < best[0]):
+                    best = (float(key[r]), float(pair[r]), int(a), r)
+            if best is None:
+                reason = "no diff pair meets the floors"
+                continue
+            _, _, a, r = best
+            out[added] = tps.to_hex(lin_a[a][None])[0]
+            out[removed] = tps.to_hex(lin_r[r][None])[0]
+            step = abs(max(l_added, l_removed) - problem.bg_lightness) + DIFF_LEVEL_GAP
+            break
+        else:
+            raise ValueError(f"{reason} at {added}")
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
+
+
+def _diff_anchors(problem: Problem, band: float) -> tuple[float, float]:
+    """The added and removed anchor hues in degrees; their bands must be disjoint."""
     targets = problem.targets
     hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
     hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
@@ -528,54 +733,118 @@ def search_anchored_diff(
         raise ValueError(
             f"diff hue bands overlap: anchors {apart:.1f} degrees apart, band {band}"
         )
+    return hue_added, hue_removed
+
+
+def _salient_side(
+    problem: Problem,
+    role_y: dict[str, float],
+    fg_y: float,
+    hue_deg: float,
+    band: float,
+    min_chroma: float,
+    low: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Every background in the hue band from lightness `low` up that keeps the
+    text floors, as linear RGB, Oklab per vision model, salience and hue gap.
+
+    Salience is the least Oklab distance from the terminal background over the
+    vision models, each model seeing the background too."""
+    t = problem.t
+    rows = []
+    for lightness in np.arange(low, 0.7, 0.01):
+        for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
+            hue = math.radians(degrees % 360)
+            top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+            gap = float(hue_gap(np.array(hue), math.radians(hue_deg)))
+            rows += [
+                (lightness, chroma, hue, gap)
+                for chroma in np.arange(min_chroma, top, 0.005)
+            ]
+    grid = np.array(rows).reshape(-1, 4)
+    lin = np.clip(tps.lch_to_linear(grid[:, :3]), 0, 1)
+    y = lin @ tps.LUMA
+    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * problem.contrast_margin
+    for name, ry in role_y.items():
+        floor = (
+            t["minDiffDimContrast"] if name in problem.dim else t["minDiffTextContrast"]
+        )
+        ok &= tps.contrast(y, ry) >= floor * problem.contrast_margin
+    lin, gap = lin[ok], grid[ok, 3]
+    sims = problem.models.apply(lin)
+    lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
+    bg_lab = tps.to_oklab(
+        problem.models.apply(np.array([tp.linear_rgb(problem.background)])).reshape(
+            -1, 3
+        )
+    )
+    salience = np.linalg.norm(lab - bg_lab[:, None, :], axis=2).min(axis=0)
+    return lin, lab, salience, gap
+
+
+def search_salient_diff(
+    problem: Problem, roles: dict[str, dict], foreground: str
+) -> dict:
+    """Diff backgrounds that stand out most from the terminal in every vision
+    model while every code role keeps its text contrast on them.
+
+    Each band sits at Oklab lightness max(background + DIFF_MIN_STEP,
+    DIFF_MIN_LEVEL), so a band never reads as a hole in a gray terminal. The
+    word level takes the most salient pair that keeps the CVD floor between
+    added and removed; the line and dimmed levels each stand at least
+    DIFF_SALIENCE_GAP less salient than the level above them.
+    """
+    rule = problem.family["diffSearch"]
+    band = float(rule["hueBand"])
+    min_chroma = float(rule.get("minChroma", 0.005))
+    hue_added, hue_removed = _diff_anchors(problem, band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
-    floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
+    floor = problem.t["minCvdDistance"] * problem.sep_margin
+    low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
+    lin_a, lab_a, sal_a, gap_a = _salient_side(
+        problem, role_y, fg_y, hue_added, band, min_chroma, low
+    )
+    lin_r, lab_r, sal_r, gap_r = _salient_side(
+        problem, role_y, fg_y, hue_removed, band, min_chroma, low
+    )
     out = {}
-    for added, removed in DIFF_LIGHTNESS:
-        level = rule["levels"][added]
-        top, offset = float(level["lightness"]), float(level["offset"])
-        l_added, l_removed = (
-            (top, top - offset) if dark == "removed" else (top - offset, top)
-        )
-        side_a = _diff_grid(problem, role_y, fg_y, l_added, hue_added, band)
-        side_r = _diff_grid(problem, role_y, fg_y, l_removed, hue_removed, band)
-        if not side_a or not side_r:
-            raise ValueError(f"no background meets the contrast floors at {added}")
-        lin_a = np.stack([c[2] for c in side_a])
-        lin_r = np.stack([c[2] for c in side_r])
-        lab_a, lab_r = (
-            tps.to_oklab(s.reshape(-1, 3)).reshape(s.shape)
-            for s in (problem.models.apply(lin_a), problem.models.apply(lin_r))
-        )
-        chroma_a = np.array([c[0] for c in side_a])
-        chroma_r = np.array([c[0] for c in side_r])
-        gap_a = np.array([c[1] for c in side_a])
-        gap_r = np.array([c[1] for c in side_r])
-        # The larger chroma of the pair decides; among pairs of equal chroma,
-        # the one nearer both anchor hues wins. Each hue gap is at most 1, so
-        # the tie term stays at or under 0.002, below the 0.0025 chroma step.
+    cap = math.inf
+    for added, removed in (
+        ("diffAddedWord", "diffRemovedWord"),
+        ("diffAdded", "diffRemoved"),
+        ("diffAddedDimmed", "diffRemovedDimmed"),
+    ):
+        keep_a = np.flatnonzero(sal_a <= cap)
+        keep_r = np.flatnonzero(sal_r <= cap)
+        if not len(keep_a) or not len(keep_r):
+            raise ValueError(f"no diff pair meets the floors at {added}")
         best = None
-        for a in np.lexsort((gap_a, chroma_a)):
-            if best is not None and chroma_a[a] > best[1]:
+        for a in keep_a[np.argsort(-sal_a[keep_a])]:
+            if best is not None and sal_a[a] <= best[0]:
                 break
-            sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r, axis=2).min(axis=0)
-            pair = np.maximum(chroma_a[a], chroma_r)
-            key = pair + DIFF_TIE_WEIGHT * (gap_a[a] + gap_r)
-            key[sep < floor] = np.inf
-            r = int(np.argmin(key))
-            if np.isfinite(key[r]) and (best is None or key[r] < best[0]):
-                best = (float(key[r]), float(pair[r]), int(a), r)
+            sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r[:, keep_r], axis=2)
+            value = np.minimum(sal_a[a], sal_r[keep_r]) - DIFF_TIE_WEIGHT * (
+                gap_a[a] + gap_r[keep_r]
+            )
+            value[sep.min(axis=0) < floor] = -math.inf
+            r = int(np.argmax(value))
+            if np.isfinite(value[r]) and (best is None or value[r] > best[0]):
+                best = (float(value[r]), int(a), int(keep_r[r]))
         if best is None:
             raise ValueError(f"no diff pair meets the floors at {added}")
-        _, _, a, r = best
+        _, a, r = best
         out[added] = tps.to_hex(lin_a[a][None])[0]
         out[removed] = tps.to_hex(lin_r[r][None])[0]
-    return out
+        cap = min(sal_a[a], sal_r[r]) - DIFF_SALIENCE_GAP
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
 def family_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:
-    """The family's diff search: anchored when it records one, else least chroma."""
+    """The family's diff search: salient or anchored when it records one, else
+    least chroma."""
+    if problem.family.get("diffSearch", {}).get("objective") == "salient":
+        return search_salient_diff(problem, roles, foreground)
     if "diffSearch" in problem.family:
         return search_anchored_diff(problem, roles, foreground)
     return search_diff(problem, roles, foreground)
@@ -589,9 +858,48 @@ def claude_ui(base: dict, family: dict, ansi: list[str]) -> dict:
     return ui
 
 
-def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
+class CheckFailed(ValueError):
+    """The best start's rounded hex misses a floor that check holds."""
+
+
+def build(
+    family: dict,
+    base_spec: dict,
+    seeds: list[int],
+    iters: int,
+    tolerance: float | None = None,
+    background: str = BLACK,
+) -> dict:
+    """The palette at the strictest identity level; when its rounded hex
+    misses a floor, the search reruns with wider margins (MARGIN_BOOSTS)."""
+    failure = None
+    for boost in MARGIN_BOOSTS:
+        try:
+            spec = build_at(
+                family, base_spec, seeds, iters, tolerance, background, boost
+            )
+        except CheckFailed as error:
+            failure = error
+            continue
+        if boost != 1.0:
+            spec["anchor"]["marginBoost"] = boost
+        return spec
+    raise failure
+
+
+def build_at(
+    family: dict,
+    base_spec: dict,
+    seeds: list[int],
+    iters: int,
+    tolerance: float | None,
+    background: str,
+    boost: float,
+) -> dict:
     thresholds = dict(base_spec["thresholds"])
     thresholds.update(family.get("thresholds", {}))
+    if tolerance is None:
+        tolerance = float(family.get("buildTolerance", BUILD_TOLERANCE))
     best = None
     tried = []
     # Identity levels from strictest to loosest: hue band and chroma ceiling
@@ -606,12 +914,14 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
     for band_index, ceiling_index in levels:
         band, ceiling = HUE_BANDS[band_index], CEILINGS[ceiling_index]
         for form in FLOOR_FORMS:
-            candidate = Problem(family, thresholds, band, ceiling, form)
+            candidate = Problem(
+                family, thresholds, band, ceiling, form, background, boost
+            )
             least = -math.inf
             for seed in seeds:
                 lch, distance, worst = candidate.project(seed, iters)
                 least = max(least, worst)
-                if worst >= -1e-6 and (best is None or distance < best[1]):
+                if worst >= -tolerance and (best is None or distance < best[1]):
                     best = (lch, distance, seed)
                     problem = candidate
             tried.append(
@@ -629,6 +939,14 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
     if best is None:
         raise ValueError(f"no start met every floor in any hue band: {tried}")
     lch, distance, seed = best
+    # The tolerance spends the contrast and separation margins, but the glare
+    # cap carries none; each emitted color meets it on its rounded hex.
+    lch = np.array(
+        [
+            glare_capped(c, thresholds["maxContrast"], 0.0, problem.background)
+            for c in lch
+        ]
+    )
     roles_in = family["roles"]
     code_roles = {}
     for r in ROLE_NAMES:
@@ -662,11 +980,18 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
             ),
         }
     ansi = build_ansi(problem, lch)
+    description = family["outputDescription"]
+    suffix = ""
+    if problem.background != BLACK:
+        suffix = f" on {problem.background}"
+        description = description.replace(
+            "pure-black OLED background", f"{problem.background} background"
+        )
     spec = {
-        "name": family["outputName"],
+        "name": family["outputName"] + suffix,
         "schemaVersion": base_spec["schemaVersion"],
-        "description": family["outputDescription"],
-        "background": "#000000",
+        "description": description,
+        "background": problem.background,
         "foreground": foreground,
         "ansi": ansi,
         "codeRoles": code_roles,
@@ -695,11 +1020,23 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
             "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
             "start": seed,
             "maxIterations": iters,
+            **(
+                {"background": problem.background}
+                if problem.background != BLACK
+                else {}
+            ),
+            "acceptTolerance": tolerance,
             "distance": round(distance, 5),
             "roles": anchors,
         },
         "provenance": family["outputProvenance"],
     }
+    failed = [f for f in tp.check(spec) if f.status == "FAIL"]
+    if failed:
+        raise CheckFailed(
+            "the emitted spec fails check: "
+            + "; ".join(f"{f.check} {f.detail} {f.value:.3f}" for f in failed)
+        )
     return spec
 
 
@@ -764,11 +1101,21 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out", type=Path)
     b.add_argument("--seeds", type=int, nargs="+", default=list(range(8)))
     b.add_argument("--iters", type=int, default=400)
+    b.add_argument("--tolerance", type=float)
+    b.add_argument(
+        "--background",
+        default=BLACK,
+        help="terminal background as #rrggbb; the floors, glare cap, ANSI slot 0 and diff levels follow it",
+    )
     d = sub.add_parser("diff")
     d.add_argument("--family", type=Path, required=True)
     d.add_argument("--spec", type=Path, required=True)
     d.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "build" and not re.fullmatch(
+        r"#[0-9a-fA-F]{6}", args.background
+    ):
+        parser.error(f"--background {args.background!r} is not #rrggbb")
     if args.command == "consensus":
         families = [json.loads(p.read_text(encoding="utf-8")) for p in args.family]
         text = json.dumps(consensus(families), indent=2, ensure_ascii=False) + "\n"
@@ -785,7 +1132,16 @@ def main(argv: list[str] | None = None) -> int:
         # The code roles stay as built; only the diff backgrounds and the
         # status colors that the family maps to ANSI slots are recomputed.
         spec = json.loads(args.spec.read_text(encoding="utf-8"))
-        problem = Problem(family, spec["thresholds"])
+        merged = dict(spec["thresholds"], **family.get("thresholds", {}))
+        if merged != spec["thresholds"]:
+            changed = sorted(
+                k for k in merged if merged[k] != spec["thresholds"].get(k)
+            )
+            raise SystemExit(
+                f"family thresholds {changed} differ from the spec's; the diff "
+                "floors would change, so rebuild the spec"
+            )
+        problem = Problem(family, spec["thresholds"], background=spec["background"])
         if sorted(problem.dim) != sorted(spec["dimRoles"]):
             raise SystemExit(
                 f"family dimRoles {sorted(problem.dim)} differ from the spec's "
@@ -794,7 +1150,14 @@ def main(argv: list[str] | None = None) -> int:
         spec["diff"] = family_diff(problem, spec["codeRoles"], spec["foreground"])
         spec["claudeUi"] = claude_ui(spec["claudeUi"], family, spec["ansi"])
     else:
-        spec = build(family, tp.load_spec(args.base), args.seeds, args.iters)
+        spec = build(
+            family,
+            tp.load_spec(args.base),
+            args.seeds,
+            args.iters,
+            args.tolerance,
+            args.background,
+        )
     text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")

@@ -24,11 +24,11 @@
     "briefLabelYou": "#8be9fd",
     "briefLabelClaude": "#bd93f9",
     "text": "#cfebee",
-    "diffAdded": "#142d18",
-    "diffRemoved": "#1a0a20",
-    "diffAddedDimmed": "#09210d",
-    "diffRemovedDimmed": "#0f0214",
-    "diffAddedWord": "#0a3510",
-    "diffRemovedWord": "#2b0a2e"
+    "diffAdded": "#0b2103",
+    "diffRemoved": "#4a0a42",
+    "diffAddedDimmed": "#010d01",
+    "diffRemovedDimmed": "#320533",
+    "diffAddedWord": "#0b2c05",
+    "diffRemovedWord": "#510c4c"
   }
 }

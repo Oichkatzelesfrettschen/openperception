@@ -128,6 +128,77 @@ floor of the code roles. The family preview of
 `tools/terminal_palette_preview.py` also reads the diff anchors, so its
 Dracula anchor row now draws removed in pink.
 
+The least-chroma pair left the removed line band at Oklab lightness 0.18
+(#1a0a20), which read as near black on an OLED terminal (owner, 2026-12-21).
+`diffSearch` now records `"objective": "salient"` and `"minChroma": 0.04`:
+the search takes, inside the same hue bands, the pair whose least Oklab
+distance from the terminal background over every vision model is largest,
+with each band at Oklab lightness at least 0.04 above the background and at
+least 0.08, and every code role at 4.5:1 on it (3:1 for the comment). The word level takes the most
+salient pair and the line and dimmed levels each stand at least 0.015 less
+salient.
+On black the line backgrounds become #0b2103 and #4a0a42 (Oklab L 0.22 and
+0.29), the word backgrounds #0b2c05 and #510c4c, and the dimmed backgrounds
+#010d01 and #320533; the spec passes all 176 checks. The comment role caps
+band lightness near L 0.30 at 3:1, and green and pink still separate by
+lightness alone, so one side of each pair stays dark: the salient search puts
+green there. A step of 0.03 between levels found no dimmed pair that keeps
+the separation floor; 0.015 does.
+
+### Terminal background
+
+`build --background` sets the terminal background and records it in the
+spec, and `diff` reads it from the spec: contrast floors, simulated
+contrast, the glare cap, ANSI slot 0 and the diff placement follow it. On the dark grays tried (#121212 to #282a36) no
+start met the stock floors (text 7:1, separation 0.10); Catppuccin missed by
+0.037 at #121212 and 0.085 at #1e1e2e. At text 6.5:1 and separation 0.09,
+Dracula and two Dracula+Catppuccin hybrids passed on #1c1c1e, and Catppuccin
+missed by 0.025; at 6.0:1 and 0.08 every family passed. The owner kept the
+black background (2026-12-21), so no gray spec is tracked; the candidates and
+their records stay outside the repository.
+
+### The 30-degree Catppuccin (T141)
+
+A build that accepts a worst scaled constraint of -0.01 reaches Catppuccin at
+a 30° hue band with a 2.5 times chroma ceiling (objective 0.146 against 0.158
+at 45°), and its rounded hex passes all 176 checks. The multi-model sweep
+rejects that palette: type and plain stand 0.0991 apart under Brettel 1997
+tritan at severity 0.9, against the 0.10 floor, while the 45° palette holds
+0.1013 at its worst sweep point (Machado protan, keyword and function).
+
+The build constrains Brettel at severities 0.25, 0.5, 0.75 and 1.0 with a 3
+percent separation margin (target 0.103); the sweep samples twenty
+severities. Under Brettel tritan the 30° palette's least code-role
+separation is 0.1012 at 0.75, 0.0993 at 0.85, 0.0991 at 0.9 and 0.1011 at
+1.0; the 45° palette's is 0.1024, 0.1021, 0.1015 and 0.1023. Both palettes
+sit under 0.103 at sampled severities, and both dip between 0.75 and 1.0:
+the 30° palette loses about 0.002 to the tolerance and rounding and about
+0.002 to the dip, the 45° palette about 0.001 to the dip.
+
+Two builds that constrain all twenty sweep severities, one at the 3 percent
+margins and one at the sweep floor itself, accepted no band, 45° included.
+The tracked 45° spec scores -0.0035 in the second problem (three of 4587
+constraints negative, all from hex rounding of the identity block), so the
+solver's starts miss a nearly feasible point and those runs leave open
+whether a 30° palette passes the sweep (T144).
+
+Between the two palettes the code roles move by CIEDE2000 (Sharma, Wu and
+Dalal 2005) 0.2 to 1.9, except constant at 3.8; the diff line and dimmed
+backgrounds are identical, and the word backgrounds move. Constant sits 10°
+nearer its Catppuccin anchor at 30° (-30.6° against -40.8°); plain moves
+away (25.2° against 17.8°). Rendered side by side under protan, deutan,
+tritan and achromat simulation (`terminal_palette_preview.py --spec` with
+both specs), the two palettes read alike. hypothesis: a CIEDE2000 difference
+under about 2 on glyph strokes is near what a reader resolves, since color
+difference thresholds grow as marks shrink (Stone, Szafir and Setlur 2014);
+the threshold at terminal glyph size was not measured here.
+
+Catppuccin stays at 45°, and the family file sets no build tolerance, so a
+rebuild runs at the default tolerance under which the tracked spec was
+built. `buildTolerance` remains for a family that needs it, and a test
+holds that a family value decides acceptance. Open: a per-role hue band that
+tightens constant alone.
+
 ## Decomposition to first principles
 
 Each observer keeps a different set of coordinates of a color. Normal vision
@@ -265,8 +336,12 @@ implement it.
 - Piepenbrock, Mayr, Mund and Buchner (2013), Ergonomics, doi:10.1080/00140139.2013.790485: legibility advantage of dark text on light backgrounds, the cost a dark theme accepts.
 - Sangwine (1996), Electronics Letters, doi:10.1049/el:19961331, and Ell and Sangwine (2007), IEEE TIP, doi:10.1109/tip.2006.884955: quaternion and hypercomplex color.
 - Okabe and Ito (2008), "Color Universal Design", a web publication without an OpenAlex record.
+- Stone, Szafir and Setlur (2014), Color and Imaging Conference, doi:10.2352/cic.2014.22.1.art00045, and Szafir (2017), IEEE TVCG, doi:10.1109/tvcg.2017.2744359: color difference thresholds that grow as marks shrink.
+- Gramazio, Laidlaw and Schloss (2016), IEEE TVCG, doi:10.1109/tvcg.2016.2598918: discriminable and preferable categorical palettes.
+- Lin, Fortuna, Kulkarni, Stone and Heer (2013), Computer Graphics Forum, doi:10.1111/cgf.12127: semantically resonant colors.
+- Sarkar (2015), PPIG, OpenAlex W2891983174 (no DOI); Beelders and du Plessis (2015), Journal of Eye Movement Research, doi:10.16910/jemr.9.1.1; Hannebauer, Hesenius and Gruhn (2018), Empirical Software Engineering, doi:10.1007/s10664-017-9579-0: measured effects of syntax coloring on reading and comprehension.
 
-OpenAlex resolved each DOI above on 2026-12-20.
+OpenAlex resolved each DOI above on 2026-12-20, and the five entries before this line on 2026-12-21.
 
 ## Reproduce
 
