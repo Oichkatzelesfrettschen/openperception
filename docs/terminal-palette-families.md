@@ -162,36 +162,42 @@ their records stay outside the repository.
 A build that accepts a worst scaled constraint of -0.01 reaches Catppuccin at
 a 30° hue band with a 2.5 times chroma ceiling (objective 0.146 against 0.158
 at 45°), and its rounded hex passes all 176 checks. The multi-model sweep
-rejects it: type and plain stand 0.0991 apart under Brettel 1997 tritan at
-severity 0.9, against the 0.10 floor, while the 45° palette holds 0.1013 at
-its worst sweep point (Machado protan, keyword and function). The build
-constrains Brettel at severities 0.25, 0.5, 0.75 and 1.0 with a 3 percent
-separation margin, and the sweep samples twenty severities; at the default
-tolerance the margin absorbs the dip between sampled severities (the 45°
-palette's Brettel tritan worst also lies at 0.9, 0.1015), and a 0.01 tolerance
-spends it. The 30° band is therefore feasible only to within the tolerance, as
-the warm-start runs above found.
+rejects that palette: type and plain stand 0.0991 apart under Brettel 1997
+tritan at severity 0.9, against the 0.10 floor, while the 45° palette holds
+0.1013 at its worst sweep point (Machado protan, keyword and function).
 
-The visible gain is small. Between the two palettes the code roles move by
-CIEDE2000 (Sharma, Wu and Dalal 2005) 0.2 to 1.9, except constant at 3.8;
-the diff line and dimmed backgrounds are identical, and the word backgrounds
-move. Color difference thresholds grow as marks shrink (Stone, Szafir and
-Setlur 2014; Szafir 2017), so differences under about 2 on glyph strokes sit
-near or below what a reader resolves; constant, 10° nearer Catppuccin red
-(-30.6° against -40.8° from its anchor), is the one role whose change reads.
-Plain moves the other way, 25.2° from its anchor against 17.8°. Studies of
-syntax coloring measure small or absent comprehension effects (Sarkar 2015;
-Beelders and du Plessis 2015; Hannebauer, Hesenius and Gruhn 2018), so a
-role color earns its place by staying distinct from its neighbors (Gramazio,
-Laidlaw and Schloss 2016) and by resonating with its name (Lin et al. 2013),
-the second of which favors the 30° constant alone. Rendered side by side
-under protan, deutan, tritan and achromat simulation (`terminal_palette_preview.py
---spec` with both specs), the two palettes read alike.
+The build constrains Brettel at severities 0.25, 0.5, 0.75 and 1.0 with a 3
+percent separation margin (target 0.103); the sweep samples twenty
+severities. Under Brettel tritan the 30° palette's least code-role
+separation is 0.1012 at 0.75, 0.0993 at 0.85, 0.0991 at 0.9 and 0.1011 at
+1.0; the 45° palette's is 0.1024, 0.1021, 0.1015 and 0.1023. Both palettes
+sit under 0.103 at sampled severities, and both dip between 0.75 and 1.0:
+the 30° palette loses about 0.002 to the tolerance and rounding and about
+0.002 to the dip, the 45° palette about 0.001 to the dip.
+
+Two builds that constrain all twenty sweep severities, one at the 3 percent
+margins and one at the sweep floor itself, accepted no band, 45° included.
+The tracked 45° spec scores -0.0035 in the second problem (three of 4587
+constraints negative, all from hex rounding of the identity block), so the
+solver's starts miss a nearly feasible point and those runs leave open
+whether a 30° palette passes the sweep (T144).
+
+Between the two palettes the code roles move by CIEDE2000 (Sharma, Wu and
+Dalal 2005) 0.2 to 1.9, except constant at 3.8; the diff line and dimmed
+backgrounds are identical, and the word backgrounds move. Constant sits 10°
+nearer its Catppuccin anchor at 30° (-30.6° against -40.8°); plain moves
+away (25.2° against 17.8°). Rendered side by side under protan, deutan,
+tritan and achromat simulation (`terminal_palette_preview.py --spec` with
+both specs), the two palettes read alike. hypothesis: a CIEDE2000 difference
+under about 2 on glyph strokes is near what a reader resolves, since color
+difference thresholds grow as marks shrink (Stone, Szafir and Setlur 2014);
+the threshold at terminal glyph size was not measured here.
 
 Catppuccin stays at 45°, and the family file sets no build tolerance, so a
-rebuild runs at the default tolerance under which the tracked spec was built. `buildTolerance` remains for a family that
-needs it, and the sweep test holds whatever spec it produces. Open: a per-role
-hue band that tightens constant alone.
+rebuild runs at the default tolerance under which the tracked spec was
+built. `buildTolerance` remains for a family that needs it, and a test
+holds that a family value decides acceptance. Open: a per-role hue band that
+tightens constant alone.
 
 ## Decomposition to first principles
 
