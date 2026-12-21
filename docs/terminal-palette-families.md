@@ -111,13 +111,20 @@ inside the band that keeps 0.103 apart at offsets of 0, 0.03, 0.06 or 0.09,
 and at 0.12 only near-gray pairs of chroma 0.005: red and green lie on one
 protan and deutan confusion line, so their separation has to come from
 lightness. The least-chroma pair at each level, with ties broken toward both
-anchor hues, gives line backgrounds #142d18 and #1a0a20 at chroma 0.05, and
-the spec passes all 176 checks. The offsets record the rendered candidate the
+anchor hues, gives line backgrounds #142d18 and #1a0a20 at grid chroma 0.05
+(0.050 and 0.048 after rounding to hex), and the spec passes all 176 checks.
+Every removed color settles on the purple edge of the pink band, where the
+least chroma meets the floor; rounding to hex moves the removed line color to
+30.7° from the pink anchor, 0.7° past the band edge. The offsets record the rendered candidate the
 owner picked from three on 2026-12-20; they are a choice, not an optimum. A
 consensus rebuild now reads Dracula's removed anchor as pink. The family file's
 `claudeStatus` maps Claude Code's success, error, warning and usage-meter
 colors to ANSI green, red and yellow, whose pairs the base-hue checks hold to
-the separation floor.
+the separation floor. The check holds ANSI colors to 4.5:1 on black: success
+measures 10.2:1, warning 13.0:1 and error #f54f52 6.1:1, below the 7:1 text
+floor of the code roles. The family preview of
+`tools/terminal_palette_preview.py` also reads the diff anchors, so its
+Dracula anchor row now draws removed in pink.
 
 ## Decomposition to first principles
 
@@ -301,6 +308,9 @@ each true and outside the fixes made:
   that level and form, not the chosen start's; the chosen start meets every
   constraint to 1e-6.
 - The family outputs have no Make target; pytest holds them to the emitter.
+- `tokens/upstream/consensus.json` predates the pink diff anchor of Dracula
+  and still records red; rerunning `consensus` changes the consensus removed
+  anchor and, through a rebuild, the consensus diff backgrounds.
 - Unprobed conjectures: the worst pair may differ per observer model; two
   roles may collapse together on a diff background, where `check` tests each
   role against the background alone; the Claude Code ANSI group carries no
