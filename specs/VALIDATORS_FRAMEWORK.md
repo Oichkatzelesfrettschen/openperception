@@ -268,17 +268,17 @@ the simulated colors (`{variant}/{pair}/brettel-{deficiency}`). The
 FAIL below 0.10 and WARN below 0.14) and the non-color
 redundancy checks.
 
-The gate path rounds each color to 8 bits before and after the DaltonLens
-simulator. Against the same simulation kept in float (measured 2026-12-21),
-that rounding moves CIEDE2000 by at most 0.31 over every brand pair of every
-variant of `tokens/color-tokens.json` under each deficiency and changes no
-verdict there; `test_eight_bit_rounding_moves_no_brand_pair_past_a_floor`
-pins those tokens at 0.35. Darker colors move more: the experimental
-palettes reach 0.39 (mauve-burgundy) and 0.48 (red-mahogany), and the
-mauve-burgundy deutan pair #352FA5 and #4D45D5 measures 9.98 on the gate path
-and 10.07 in float, so a pair within about 0.1 of a floor can change verdict.
-The rounding then errs toward failing in that case, as the gate reports the
-8-bit value.
+The gate path quantizes once. The 8-bit input enters the DaltonLens simulator
+exactly; the simulator computes in float32 and truncates the simulated color
+to 8 bits (`as_uint8`). Against the same simulation in float64 with no
+quantization (measured 2026-12-21 UTC), that truncation moves CIEDE2000 by at
+most 0.31 over every brand pair of every variant of `tokens/color-tokens.json`,
+mono included, under each deficiency (87 pairs), and changes no verdict there.
+Darker colors move more: 0.39 on `tokens/experimental-mauve-burgundy.json`
+and 0.48 on `tokens/experimental-red-mahogany.json`. One mauve-burgundy deutan
+pair, #352FA5 and #4D45D5, measures 9.98 on the gate path and 10.06 in float,
+so a pair within about 0.1 of a floor can change verdict; that pair errs
+toward failing. `tools/tests/test_gate003_simulation.py` pins each figure.
 
 ### SPATIAL_GATE (WARNING)
 
