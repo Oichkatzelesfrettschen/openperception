@@ -231,6 +231,8 @@ def test_default_pairs_still_under_the_floors_match_ki010():
         )
     }
     assert list(got.values()) == [2.8, 8.8, 9.9, 7.7, 6.6]
+    exact = _float_de2000(brand["primary"], brand["accentStrong"], "protan")
+    assert round(exact, 2) == 9.86
 
 
 def _float_de2000(hex1: str, hex2: str, deficiency: str) -> float:
