@@ -1,5 +1,5 @@
 :root {
-  --oklch-indigo-700: 0.39843 0.17734 277.37;
+  --oklch-indigo-700: 0.3795 0.2 280.33;
   --oklch-indigo-600: 0.51057 0.23005 276.97;
   --oklch-indigo-500: 0.5854 0.20406 277.12;
   --oklch-indigo-300: 0.7853 0.10413 274.71;
@@ -18,14 +18,14 @@
   --oklch-gray-100: 0.96696 0.00287 264.54;
   --oklch-gray-0: 1.0 0.0 89.88;
   --oklch-brand-primary: 0.51057 0.23005 276.97;
-  --oklch-brand-primaryStrong: 0.39843 0.17734 277.37;
+  --oklch-brand-primaryStrong: 0.3795 0.2 280.33;
   --oklch-brand-accent: 0.59147 0.25688 322.9;
   --oklch-brand-accentStrong: 0.54338 0.22279 337.6;
   --oklch-brand-text: 0.21008 0.03176 264.66;
   --oklch-brand-surface: 1.0 0.0 89.88;
   --oklch-brand-border: 0.87168 0.00934 258.34;
   --oklch-brand-focusRing: 0.7853 0.10413 274.71;
-  --oklch-brand-link: 0.39843 0.17734 277.37;
+  --oklch-brand-link: 0.3795 0.2 280.33;
 }
 [data-cvd="protan"] {
   --oklch-indigo-700: 0.35097 0.18325 274.72;
