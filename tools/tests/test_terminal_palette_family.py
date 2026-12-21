@@ -275,3 +275,53 @@ def test_preview_renders_one_row_per_palette(tmp_path):
 
     with Image.open(out) as img:
         assert img.width == 5 * preview.WIDTH + 16
+
+
+def _dracula_problem() -> tuple[dict, dict, tf.Problem]:
+    family = json.loads((ROOT / "tokens" / "upstream" / "dracula.json").read_text())
+    spec = tp.load_spec(ROOT / "tokens" / "terminal-dracula-daltonized.json")
+    return family, spec, tf.Problem(family, spec["thresholds"])
+
+
+def test_dracula_diff_matches_its_anchored_search():
+    family, spec, problem = _dracula_problem()
+    assert "diffSearch" in family
+    assert (
+        tf.family_diff(problem, spec["codeRoles"], spec["foreground"]) == spec["diff"]
+    )
+
+
+def test_dracula_diff_keeps_green_and_pink_inside_the_band():
+    import terminal_palette_search as tps
+
+    family, spec, problem = _dracula_problem()
+    band = family["diffSearch"]["hueBand"]
+    for key, color in spec["diff"].items():
+        anchor_name = family["diff"]["added" if "Added" in key else "removed"]
+        anchor_hue = math.degrees(problem.targets[anchor_name][2])
+        _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(color)]))[0]
+        # Hex rounding moves a dark background's hue by up to a few degrees.
+        assert abs((math.degrees(hue) - anchor_hue + 180) % 360 - 180) <= band + 5
+
+
+def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
+    family, spec, _ = _dracula_problem()
+    family = dict(family, diff={"added": "green", "removed": "red"})
+    rule = json.loads(json.dumps(family["diffSearch"]))
+    for level in rule["levels"].values():
+        level["offset"] = 0.0
+    family["diffSearch"] = rule
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="no diff pair"):
+        tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_claude_status_colors_take_their_ansi_slots():
+    family, spec, _ = _dracula_problem()
+    assert family["claudeStatus"]
+    for key, slot in family["claudeStatus"].items():
+        assert spec["claudeUi"][key] == spec["ansi"][slot]
+    base = {"success": "#000001", "other": "#000002"}
+    ui = tf.claude_ui(base, {"claudeStatus": {"success": 2}}, spec["ansi"])
+    assert ui == {"success": spec["ansi"][2], "other": "#000002"}
+    assert base["success"] == "#000001"
