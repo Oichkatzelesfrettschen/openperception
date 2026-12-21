@@ -142,7 +142,7 @@
 			<key>settings</key>
 			<dict>
 				<key>background</key>
-				<string>#212f4f</string>
+				<string>#062f11</string>
 			</dict>
 		</dict>
 		<dict>
@@ -153,7 +153,7 @@
 			<key>settings</key>
 			<dict>
 				<key>background</key>
-				<string>#4f2110</string>
+				<string>#520e54</string>
 			</dict>
 		</dict>
 	</array>
