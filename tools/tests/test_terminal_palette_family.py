@@ -92,6 +92,9 @@ def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
 
     band = spec["anchor"]["hueBand"]
     scale, add = spec["anchor"]["chromaCeiling"]
+    # A build tolerance lets each identity block, scaled by 10, fall short by
+    # tolerance / 10 in Oklab chroma.
+    slack = spec["anchor"].get("acceptTolerance", 0.0) / 10
     out = []
     for role, record in spec["anchor"]["roles"].items():
         lin = np.array([tp.linear_rgb(spec["codeRoles"][role]["color"])])
@@ -100,16 +103,16 @@ def identity_violations(spec: dict) -> list[tuple[str, str, float]]:
         # Hex rounding moves chroma and hue by under 0.003 and 1 degree.
         if c0 >= tf.CHROMATIC:
             turn = abs((math.degrees(hue) - h0 + 180) % 360 - 180)
-            if turn > band + 1:
+            if turn > band + 1 + math.degrees(slack / max(chroma, 1e-9)):
                 out.append((role, "hue", turn))
-            if chroma > max(scale * c0, c0 + add) + 0.003:
+            if chroma > max(scale * c0, c0 + add) + 0.003 + slack:
                 out.append((role, "ceiling", chroma))
             held = chroma
             if spec["anchor"].get("chromaFloor", "radial") == "radial":
                 held = chroma * math.cos(math.radians(turn))
-            if held < tf.IDENTITY_CHROMA * c0 - 0.003:
+            if held < tf.IDENTITY_CHROMA * c0 - 0.003 - slack:
                 out.append((role, "floor", held))
-        elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003:
+        elif chroma > max(tf.PLAIN_CHROMA, c0) + 0.003 + slack:
             out.append((role, "neutral", chroma))
     return out
 

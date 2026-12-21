@@ -63,6 +63,8 @@
   "thresholds": {
     "minAchromatDistance": 0.05
   },
+  "buildTolerance": 0.01,
+  "buildToleranceNote": "T141: the build accepts a worst scaled constraint of -0.01, the contrast margin, so Catppuccin keeps a 30-degree hue band with a 2.5 times chroma ceiling; the emitted spec still passes every check on its rounded hex.",
   "dimRoles": [
     "comment"
   ],

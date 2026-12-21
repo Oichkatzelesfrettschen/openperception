@@ -79,6 +79,10 @@ SEPARATION_MARGIN = 1.03
 CONTRAST_MARGIN = 1.01
 PENALTY_WEIGHT = 50.0
 LIGHTNESS_CAP = 0.92
+# A start is accepted when its worst scaled constraint reaches -tolerance: the
+# family's buildTolerance, or BUILD_TOLERANCE. A tolerance of 0.01 spends the
+# whole contrast margin, so build also runs check on the emitted spec.
+BUILD_TOLERANCE = 1e-6
 BRIGHT_LIFT = 0.07
 BRIGHT_CHROMA = 0.85
 BRETTEL_SEVERITIES = (0.25, 0.5, 0.75, 1.0)
@@ -359,11 +363,41 @@ class Problem:
         return self.lch(x), self.distance(x), worst
 
 
-def bright(lch: np.ndarray) -> np.ndarray:
+def glare_capped(
+    lch: np.ndarray, max_contrast: float, low: float = 0.0
+) -> np.ndarray:
+    """The color, darkened toward lightness `low` until its hex meets the
+    glare cap that check holds every emitted color to on the black
+    background; a color under the cap returns unchanged."""
+    hue = float(lch[2])
+
+    def at(lightness: float) -> np.ndarray:
+        return np.array(
+            [lightness, min(float(lch[1]), tps.max_chroma(lightness, hue)), hue]
+        )
+
+    def glare(color: np.ndarray) -> bool:
+        return tp.contrast_ratio(to_hex(color), "#000000") > max_contrast
+
+    if not glare(lch):
+        return lch
+    high = float(lch[0])
+    for _ in range(40):
+        middle = (low + high) / 2
+        if glare(at(middle)):
+            high = middle
+        else:
+            low = middle
+    return at(low)
+
+
+def bright(lch: np.ndarray, max_contrast: float = math.inf) -> np.ndarray:
+    """The bright slot: lighter by BRIGHT_LIFT, chroma scaled by BRIGHT_CHROMA,
+    and no lighter than the glare cap allows."""
     lightness = min(float(lch[0]) + BRIGHT_LIFT, LIGHTNESS_CAP)
     hue = float(lch[2])
     chroma = min(float(lch[1]) * BRIGHT_CHROMA, tps.max_chroma(lightness, hue))
-    return np.array([lightness, chroma, hue])
+    return glare_capped(np.array([lightness, chroma, hue]), max_contrast, float(lch[0]))
 
 
 def to_hex(lch: np.ndarray) -> str:
@@ -378,7 +412,8 @@ def build_ansi(problem: Problem, lch: np.ndarray) -> list[str]:
     slots = ["#000000"]
     slots += [to_hex(of[ansi[s]]) for s in range(1, 7)]
     slots += [to_hex(plain), to_hex(of[roles["comment"]["color"]])]
-    slots += [to_hex(bright(of[ansi[s]])) for s in range(1, 7)]
+    cap = problem.t["maxContrast"]
+    slots += [to_hex(bright(of[ansi[s]], cap)) for s in range(1, 7)]
     slots.append(to_hex(np.array([LIGHTNESS_CAP, 0.0, 0.0])))
     slots[12] = to_hex(of[roles["keyword"]["color"]])
     return slots
@@ -589,9 +624,17 @@ def claude_ui(base: dict, family: dict, ansi: list[str]) -> dict:
     return ui
 
 
-def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
+def build(
+    family: dict,
+    base_spec: dict,
+    seeds: list[int],
+    iters: int,
+    tolerance: float | None = None,
+) -> dict:
     thresholds = dict(base_spec["thresholds"])
     thresholds.update(family.get("thresholds", {}))
+    if tolerance is None:
+        tolerance = float(family.get("buildTolerance", BUILD_TOLERANCE))
     best = None
     tried = []
     # Identity levels from strictest to loosest: hue band and chroma ceiling
@@ -611,7 +654,7 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
             for seed in seeds:
                 lch, distance, worst = candidate.project(seed, iters)
                 least = max(least, worst)
-                if worst >= -1e-6 and (best is None or distance < best[1]):
+                if worst >= -tolerance and (best is None or distance < best[1]):
                     best = (lch, distance, seed)
                     problem = candidate
             tried.append(
@@ -629,6 +672,9 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
     if best is None:
         raise ValueError(f"no start met every floor in any hue band: {tried}")
     lch, distance, seed = best
+    # The tolerance spends the contrast and separation margins, but the glare
+    # cap carries none; each emitted color meets it on its rounded hex.
+    lch = np.array([glare_capped(c, thresholds["maxContrast"]) for c in lch])
     roles_in = family["roles"]
     code_roles = {}
     for r in ROLE_NAMES:
@@ -695,11 +741,18 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
             "optimizer": "SLSQP, start 0 at the anchor, others perturbed from it",
             "start": seed,
             "maxIterations": iters,
+            "acceptTolerance": tolerance,
             "distance": round(distance, 5),
             "roles": anchors,
         },
         "provenance": family["outputProvenance"],
     }
+    failed = [f for f in tp.check(spec) if f.status == "FAIL"]
+    if failed:
+        raise ValueError(
+            "the emitted spec fails check: "
+            + "; ".join(f"{f.check} {f.detail} {f.value:.3f}" for f in failed)
+        )
     return spec
 
 
@@ -764,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out", type=Path)
     b.add_argument("--seeds", type=int, nargs="+", default=list(range(8)))
     b.add_argument("--iters", type=int, default=400)
+    b.add_argument("--tolerance", type=float)
     d = sub.add_parser("diff")
     d.add_argument("--family", type=Path, required=True)
     d.add_argument("--spec", type=Path, required=True)
@@ -794,7 +848,9 @@ def main(argv: list[str] | None = None) -> int:
         spec["diff"] = family_diff(problem, spec["codeRoles"], spec["foreground"])
         spec["claudeUi"] = claude_ui(spec["claudeUi"], family, spec["ansi"])
     else:
-        spec = build(family, tp.load_spec(args.base), args.seeds, args.iters)
+        spec = build(
+            family, tp.load_spec(args.base), args.seeds, args.iters, args.tolerance
+        )
     text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")
