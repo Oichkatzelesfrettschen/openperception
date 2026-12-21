@@ -312,13 +312,27 @@ def _lightness(color: str) -> float:
     return float(tp.linear_to_oklab(tp.linear_rgb(color))[0])
 
 
-def test_dracula_diff_darkens_the_recorded_side_by_its_offset():
+def test_anchored_diff_darkens_the_recorded_side_by_its_offset():
     family, spec, _ = _dracula_problem()
     levels = family["diffSearch"]["levels"]
+    diff = tf.search_anchored_diff(
+        tf.Problem(family, spec["thresholds"]), spec["codeRoles"], spec["foreground"]
+    )
     for added, removed in tf.DIFF_LIGHTNESS:
         top, offset = levels[added]["lightness"], levels[added]["offset"]
-        assert abs(_lightness(spec["diff"][added]) - top) < 0.005
-        assert abs(_lightness(spec["diff"][removed]) - (top - offset)) < 0.005
+        assert abs(_lightness(diff[added]) - top) < 0.005
+        assert abs(_lightness(diff[removed]) - (top - offset)) < 0.005
+
+
+def test_dracula_spec_diff_is_the_salient_pair_off_black():
+    family, spec, _ = _dracula_problem()
+    assert family["diffSearch"]["objective"] == "salient"
+    diff = spec["diff"]
+    # The least-chroma anchored pair left removed at L 0.18 (#1a0a20).
+    assert _lightness(diff["diffRemoved"]) >= 0.28
+    assert min(_lightness(v) for v in diff.values()) >= tf.DIFF_MIN_LEVEL - 0.005
+    problem = tf.Problem(family, spec["thresholds"])
+    assert diff == tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
 @pytest.mark.parametrize("dark", ["added", "removed"])

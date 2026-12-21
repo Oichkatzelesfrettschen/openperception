@@ -68,6 +68,8 @@
     "removed": "pink"
   },
   "diffSearch": {
+    "objective": "salient",
+    "minChroma": 0.04,
     "hueBand": 30.0,
     "darkSide": "removed",
     "levels": {
@@ -76,7 +78,7 @@
       "diffAddedWord": {"lightness": 0.29, "offset": 0.07}
     }
   },
-  "diffNotes": "Added keeps Dracula green and removed Dracula pink, each inside the 30-degree band of the code roles before rounding to hex; removed sits darker by the recorded Oklab lightness offset. On an exploratory grid, green against red inside that band met the separation floor only as near-gray at an offset of 0.12, since both lie on one protan and deutan confusion line. The offsets and the word lightness are the rendered candidate the owner picked on 2026-12-20.",
+  "diffNotes": "Added keeps Dracula green and removed Dracula pink, each inside the 30-degree band of the code roles before rounding to hex. The salient objective takes the pair farthest from the terminal background in Oklab over every vision model, at least 0.04 chroma, with word, line and dimmed levels stepping down in salience; the least-chroma removed band (#1a0a20, Oklab L 0.18) read as hard to see on black (owner, 2026-12-21). Green and pink lie on one protan and deutan confusion line, so each pair still separates by lightness; darkSide and levels serve the anchored objective.",
   "claudeStatus": {
     "success": 2,
     "error": 1,
