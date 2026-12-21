@@ -300,8 +300,8 @@ def test_dracula_diff_keeps_green_and_pink_inside_the_band():
         anchor_name = family["diff"]["added" if "Added" in key else "removed"]
         anchor_hue = math.degrees(problem.targets[anchor_name][2])
         _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(color)]))[0]
-        # The removed side settles on the band edge; rounding to hex moves a
-        # dark background's hue by under one degree.
+        # The removed line color settles on the band edge, and rounding to
+        # hex moves a dark background's hue by under one degree.
         assert abs((math.degrees(hue) - anchor_hue + 180) % 360 - 180) <= band + 1
 
 

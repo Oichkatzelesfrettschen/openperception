@@ -113,9 +113,10 @@ protan and deutan confusion line, so their separation has to come from
 lightness. The least-chroma pair at each level, with ties broken toward both
 anchor hues, gives line backgrounds #142d18 and #1a0a20 at grid chroma 0.05
 (0.050 and 0.048 after rounding to hex), and the spec passes all 176 checks.
-Every removed color settles on the purple edge of the pink band, where the
-least chroma meets the floor; rounding to hex moves the removed line color to
-30.7° from the pink anchor, 0.7° past the band edge. The offsets record the rendered candidate the
+The removed line and dimmed colors settle on the purple edge of the pink band,
+where the least chroma meets the floor: 29.4° from the pink anchor for dimmed,
+and 30.7° for the line color, which rounding to hex moves 0.7° past the band
+edge. The removed word color sits 22.5° from the anchor. The offsets record the rendered candidate the
 owner picked from three on 2026-12-20; they are a choice, not an optimum. A
 consensus rebuild now reads Dracula's removed anchor as pink. The family file's
 `claudeStatus` maps Claude Code's success, error, warning and usage-meter
