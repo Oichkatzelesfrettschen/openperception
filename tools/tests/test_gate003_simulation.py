@@ -194,3 +194,95 @@ def test_known_issue_measurements_reproduce():
             for d in values
         }
         assert got == values, name
+
+
+def _default_brand() -> dict:
+    root = Path(__file__).resolve().parents[2] / "tokens"
+    tokens = json.loads((root / "color-tokens.json").read_text(encoding="utf-8"))
+    return tokens.get("variants", tokens)["default"]["brand"]
+
+
+def test_default_strong_pair_clears_the_protan_floor():
+    # KI-010: primaryStrong moved from #3730A3 (7.2) to #391DA7.
+    brand = _default_brand()
+    de = simulated_de2000(brand["primaryStrong"], brand["accentStrong"], "protan")
+    assert de >= SIMULATED_DE2000_THRESHOLDS["protan"]
+    assert de == pytest.approx(10.56, abs=0.05)
+    assert brand["link"] == brand["primaryStrong"]
+
+
+def test_default_pairs_still_under_the_floors_match_ki010():
+    brand = _default_brand()
+    got = {
+        (a, b, d): round(simulated_de2000(brand[a], brand[b], d), 1)
+        for a, b, d in (
+            ("primary", "accent", "protan"),
+            ("primary", "accent", "deutan"),
+            ("primary", "accentStrong", "protan"),
+            ("accent", "accentStrong", "protan"),
+            ("accent", "accentStrong", "tritan"),
+        )
+    }
+    assert list(got.values()) == [2.8, 8.8, 9.9, 7.7, 6.6]
+
+
+def _float_de2000(hex1: str, hex2: str, deficiency: str) -> float:
+    """CIEDE2000 between Brettel 1997 simulations kept in float, never rounded
+    to 8 bits, through the same simulator, CIELAB conversion and formula."""
+    import numpy as np
+    from validators import cvd
+
+    simulate, simulator = cvd._brettel_simulator()
+
+    def lab(hex_color: str) -> tuple[float, float, float]:
+        srgb = np.array([int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+        linear = np.where(
+            srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4
+        )
+        out = simulator._simulate_cvd_linear_rgb(
+            linear.reshape(1, 1, 3), simulate.Deficiency[deficiency.upper()], 1.0
+        )
+        out = np.clip(out.reshape(3), 0, 1)
+        sim = np.where(out <= 0.0031308, 12.92 * out, 1.055 * out ** (1 / 2.4) - 0.055)
+        rows = (
+            (0.4124564, 0.3575761, 0.1804375),
+            (0.2126729, 0.7151522, 0.0721750),
+            (0.0193339, 0.1191920, 0.9503041),
+        )
+        lin = np.where(sim <= 0.04045, sim / 12.92, ((sim + 0.055) / 1.055) ** 2.4)
+        xyz = [float(np.dot(row, lin)) for row in rows]
+        white = [sum(row) for row in rows]
+
+        def f(t: float) -> float:
+            return (
+                t ** (1 / 3) if t > (6 / 29) ** 3 else t / (3 * (6 / 29) ** 2) + 4 / 29
+            )
+
+        fx, fy, fz = (f(v / w) for v, w in zip(xyz, white, strict=True))
+        return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+    return ciede2000(lab(hex1), lab(hex2))
+
+
+def test_eight_bit_rounding_moves_no_brand_pair_past_a_floor():
+    # Measured 2026-12-21: on these tokens the uint8 path of
+    # brettel_simulate_hex differs from the float path by at most 0.31 over
+    # every brand pair of every variant under each deficiency, and changes no
+    # verdict. The darker experimental palettes reach 0.39 and 0.48, and one
+    # experimental pair sits 0.02 under a floor in uint8 and 0.07 over it in
+    # float, so the bound pins these tokens and is no general limit.
+    root = Path(__file__).resolve().parents[2] / "tokens"
+    tokens = json.loads((root / "color-tokens.json").read_text(encoding="utf-8"))
+    variants = tokens.get("variants", tokens)
+    roles = ("primary", "primaryStrong", "accent", "accentStrong", "link", "text")
+    worst = 0.0
+    for variant in ("default", "protan", "deutan", "tritan"):
+        brand = variants[variant]["brand"]
+        colors = sorted({brand[r] for r in roles if r in brand})
+        for deficiency, floor in SIMULATED_DE2000_THRESHOLDS.items():
+            for a, b in itertools.combinations(colors, 2):
+                gate = simulated_de2000(a, b, deficiency)
+                exact = _float_de2000(a, b, deficiency)
+                worst = max(worst, abs(gate - exact))
+                assert (gate >= floor) == (exact >= floor), (variant, a, b, deficiency)
+    assert 0.05 < worst <= 0.35

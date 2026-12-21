@@ -126,7 +126,7 @@ def test_showcase_spec_uses_current_token_values(monkeypatch, tmp_path) -> None:
     payload = _build_showcase_spec(monkeypatch, tmp_path)
     lanes = {lane["scheme_id"]: lane for lane in payload["lanes"]}
 
-    assert lanes["production-indigo-magenta"]["brand"]["primaryStrong"] == "#3730A3"
+    assert lanes["production-indigo-magenta"]["brand"]["primaryStrong"] == "#391DA7"
     assert lanes["accessible-mauve-burgundy"]["brand"]["tertiaryStrong"] == "#901C32"
     assert lanes["atmosphere-red-mahogany"]["brand"]["surface"] == "#F7F2EC"
 
