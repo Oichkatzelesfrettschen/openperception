@@ -473,12 +473,13 @@ def single_placements(
     level: float, background: float, step: float = DIFF_MIN_STEP
 ) -> list[float]:
     """Lightness levels to try for one diff level, best first: the level
-    itself when it stands off the terminal background by DIFF_MIN_STEP, else
-    the lighter edge of that clearance; the darker edge follows as the
-    fallback when the floors rule the lighter one out."""
+    itself when it stands off the terminal background by step, else the
+    lighter edge of that clearance; the darker edge of the same clearance
+    follows as the fallback when the floors rule the lighter one out, so a
+    level placed below the background still clears the level before it."""
     first = level if clear_of(level, background, step) else background + step
     options = [first]
-    darker = background - DIFF_MIN_STEP
+    darker = background - step
     if darker >= DIFF_MIN_LEVEL and darker not in options:
         options.append(darker)
     return options
