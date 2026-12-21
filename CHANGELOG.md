@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OLED terminal palette (`tokens/terminal-oled-daltonized.json`), its checker, search and multi-model sweep (`tools/terminal_palette*.py`), emitted Claude Code, GNOME Console, bat and mod outputs, and a Claude Code recoloring mod (`examples/terminal/claude-code-mod/`)
 - Achromat-style floor: same-font-style code roles differ in cube-root luminance
 - Daltonized Dracula, Catppuccin, consensus and soft OpenPerception palettes from `tools/terminal_palette_family.py`, with the dichromat-axis explorer and a colour-science cross-check (`docs/terminal-palette-families.md`)
+- Dracula diff backgrounds anchored on Dracula green and pink with removed one lightness step darker (`diffSearch` in `tokens/upstream/dracula.json`, `tools/terminal_palette_family.py diff`), and Claude Code success, error and warning colors taken from the Dracula ANSI green, red and yellow
 - Default primaryStrong, link and indigo-700 move from #3730A3 to #391DA7, which lifts the default primaryStrong and accentStrong pair from CIEDE2000 7.2 to 10.6 under Brettel 1997 protan (KI-010); GATE-003 tests pin how far the uint8 truncation of the Brettel output moves CIEDE2000 (0.31 at most on the tokens, 0.39 and 0.48 on the experimental palettes); the Sphinx token copies take the current indigo-700 and magenta-700
 
 ### Research Updates (2026-03-19)

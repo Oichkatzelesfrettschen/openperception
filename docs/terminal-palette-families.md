@@ -100,6 +100,34 @@ now takes the least chroma that keeps added and removed 0.103 apart under
 every model, with each side held to the warm or cool half of the hue circle
 its family uses; peaks fall to 0.075 to 0.105.
 
+Dracula takes a second diff rule, recorded as `diffSearch` in
+`tokens/upstream/dracula.json`. The search holds added within 30° of Dracula
+green and removed within 30° of Dracula pink, the band of the code roles,
+before rounding to hex, and removed
+sits darker by a fixed Oklab lightness offset: 0.09 on the line and dimmed
+levels and 0.07 on the word level. The word level found no pair with added at
+lightness 0.310 or 0.300 and finds one at 0.290. Anchored on green and red,
+an exploratory grid (hue steps of 2.5°, chroma steps of 0.0025) found no pair
+inside the band that keeps 0.103 apart at offsets of 0, 0.03, 0.06 or 0.09,
+and at 0.12 only near-gray pairs of chroma 0.005: red and green lie on one
+protan and deutan confusion line, so their separation has to come from
+lightness. The least-chroma pair at each level, with ties broken toward both
+anchor hues, gives line backgrounds #142d18 and #1a0a20 at grid chroma 0.05
+(0.050 and 0.048 after rounding to hex), and the spec passes all 176 checks.
+The removed line and dimmed colors settle on the purple edge of the pink band,
+where the least chroma meets the floor: 29.4° from the pink anchor for dimmed,
+and 30.7° for the line color, which rounding to hex moves 0.7° past the band
+edge. The removed word color sits 22.5° from the anchor. The offsets record the rendered candidate the
+owner picked from three on 2026-12-20; they are a choice, not an optimum. A
+consensus rebuild now reads Dracula's removed anchor as pink. The family file's
+`claudeStatus` maps Claude Code's success, error, warning and usage-meter
+colors to ANSI green, red and yellow, whose pairs the base-hue checks hold to
+the separation floor. The check holds ANSI colors to 4.5:1 on black: success
+measures 10.2:1, warning 13.0:1 and error #f54f52 6.1:1, below the 7:1 text
+floor of the code roles. The family preview of
+`tools/terminal_palette_preview.py` also reads the diff anchors, so its
+Dracula anchor row now draws removed in pink.
+
 ## Decomposition to first principles
 
 Each observer keeps a different set of coordinates of a color. Normal vision
@@ -245,6 +273,7 @@ OpenAlex resolved each DOI above on 2026-12-20.
 ```sh
 python3 tools/terminal_palette_family.py build --family tokens/upstream/dracula.json --out tokens/terminal-dracula-daltonized.json
 python3 tools/terminal_palette_family.py consensus --family tokens/upstream/dracula.json tokens/upstream/catppuccin.json tokens/upstream/openperception-oled.json --out tokens/upstream/consensus.json
+python3 tools/terminal_palette_family.py diff --family tokens/upstream/dracula.json --spec tokens/terminal-dracula-daltonized.json --out tokens/terminal-dracula-daltonized.json
 python3 tools/terminal_palette.py --spec tokens/terminal-dracula-daltonized.json check
 python3 tools/terminal_palette_explorer.py axes --color "#7f7f7f"
 python3 tools/terminal_palette_preview.py --family tokens/upstream/dracula.json --spec tokens/terminal-dracula-daltonized.json --out preview.png
@@ -281,6 +310,9 @@ each true and outside the fixes made:
   that level and form, not the chosen start's; the chosen start meets every
   constraint to 1e-6.
 - The family outputs have no Make target; pytest holds them to the emitter.
+- `tokens/upstream/consensus.json` predates the pink diff anchor of Dracula
+  and still records red; rerunning `consensus` changes the consensus removed
+  anchor and, through a rebuild, the consensus diff backgrounds.
 - Unprobed conjectures: the worst pair may differ per observer model; two
   roles may collapse together on a diff background, where `check` tests each
   role against the background alone; the Claude Code ANSI group carries no
