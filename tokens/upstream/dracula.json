@@ -65,7 +65,23 @@
   },
   "diff": {
     "added": "green",
-    "removed": "red"
+    "removed": "pink"
+  },
+  "diffSearch": {
+    "hueBand": 30.0,
+    "darkSide": "removed",
+    "levels": {
+      "diffAdded": {"lightness": 0.271, "offset": 0.09},
+      "diffAddedDimmed": {"lightness": 0.221, "offset": 0.09},
+      "diffAddedWord": {"lightness": 0.29, "offset": 0.07}
+    }
+  },
+  "diffNotes": "Added keeps Dracula green and removed Dracula pink, each inside the 30-degree band of the code roles before rounding to hex; removed sits darker by the recorded Oklab lightness offset. On an exploratory grid, green against red inside that band met the separation floor only as near-gray at an offset of 0.12, since both lie on one protan and deutan confusion line. The offsets and the word lightness are the rendered candidate the owner picked on 2026-12-20.",
+  "claudeStatus": {
+    "success": 2,
+    "error": 1,
+    "warning": 3,
+    "rate_limit_fill": 2
   },
   "thresholds": {
     "minAchromatDistance": 0.05
