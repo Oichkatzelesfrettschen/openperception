@@ -607,6 +607,34 @@ def test_salient_diff_lifts_every_band_off_the_terminal(tmp_path):
     assert min(lightness(v) for v in diff.values()) >= floor - 0.005, diff
 
 
+def _salience(problem, hex_color):
+    import terminal_palette_search as tps
+
+    seen = problem.models.apply(np.array([tp.linear_rgb(hex_color)])).reshape(-1, 3)
+    bg = problem.models.apply(np.array([tp.linear_rgb(problem.background)]))
+    return float(
+        np.linalg.norm(
+            tps.to_oklab(seen) - tps.to_oklab(bg.reshape(-1, 3)), axis=1
+        ).min()
+    )
+
+
+def test_salient_diff_keeps_the_dimmed_level_off_black():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    salience = {k: _salience(problem, v) for k, v in diff.items()}
+    # Capping both bands of a level under the weaker band of the level above
+    # left dimmed added at #010d01, salience 0.141, on black.
+    assert min(salience.values()) >= 0.2, diff
+    for side in ("Added", "Removed"):
+        word, line, dimmed = (
+            salience[f"diff{side}{level}"] for level in ("Word", "", "Dimmed")
+        )
+        assert word >= line + tf.DIFF_SALIENCE_GAP - 1e-3, diff
+        assert line >= dimmed + tf.DIFF_SALIENCE_GAP - 1e-3, diff
+
+
 def test_salient_diff_refuses_an_empty_side(monkeypatch):
     family, spec, _ = _dracula_problem()
     problem = tf.Problem(family, spec["thresholds"])

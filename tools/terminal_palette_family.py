@@ -105,7 +105,8 @@ DIFF_MIN_STEP = 0.04
 DIFF_LEVEL_GAP = 0.015
 # The darkest diff background the fallback placement uses.
 DIFF_MIN_LEVEL = 0.08
-# Salience steps down by this Oklab distance from word to line to dimmed.
+# On each side, salience steps down by at least this Oklab distance from
+# word to line to dimmed.
 DIFF_SALIENCE_GAP = 0.015
 BLACK = "#000000"
 DIFF_HUE_COST = 0.02
@@ -782,6 +783,22 @@ def _salient_side(
     return lin, lab, salience, gap
 
 
+def _salient_pairs(
+    lab_a: np.ndarray, lab_r: np.ndarray, floor: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Index pairs (added, removed) whose least Oklab distance over the vision
+    models meets the CVD floor, computed in blocks of added rows."""
+    rows, cols = [], []
+    for s in range(0, lab_a.shape[1], 16):
+        sep = np.linalg.norm(
+            lab_a[:, s : s + 16, None, :] - lab_r[:, None, :, :], axis=3
+        ).min(axis=0)
+        i, j = np.nonzero(sep >= floor)
+        rows.append(i + s)
+        cols.append(j)
+    return np.concatenate(rows).astype(int), np.concatenate(cols).astype(int)
+
+
 def search_salient_diff(
     problem: Problem, roles: dict[str, dict], foreground: str
 ) -> dict:
@@ -789,10 +806,12 @@ def search_salient_diff(
     model while every code role keeps its text contrast on them.
 
     Each band sits at Oklab lightness max(background + DIFF_MIN_STEP,
-    DIFF_MIN_LEVEL), so a band never reads as a hole in a gray terminal. The
-    word level takes the most salient pair that keeps the CVD floor between
-    added and removed; the line and dimmed levels each stand at least
-    DIFF_SALIENCE_GAP less salient than the level above them.
+    DIFF_MIN_LEVEL), so a band never reads as a hole in a gray terminal. Each
+    level is an added and removed pair that keeps the CVD floor between them;
+    on each side the line band stands at least DIFF_SALIENCE_GAP less salient
+    than the word band, and the dimmed band as much less than the line band.
+    The search maximizes the least salient pair over the three levels (the
+    dimmed level), then the line level, then the word level.
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
@@ -808,35 +827,42 @@ def search_salient_diff(
     lin_r, lab_r, sal_r, gap_r = _salient_side(
         problem, role_y, fg_y, hue_removed, band, min_chroma, low
     )
+    pa, pr = _salient_pairs(lab_a, lab_r, floor)
+    if not len(pa):
+        raise ValueError("no diff pair meets the floors at diffAddedDimmed")
+    x, y = sal_a[pa], sal_r[pr]
+    value = np.minimum(x, y) - DIFF_TIE_WEIGHT * (gap_a[pa] + gap_r[pr])
+    step = DIFF_SALIENCE_GAP
+
+    def stepped_below(within: np.ndarray) -> np.ndarray:
+        # A pair qualifies when some pair of `within` is at least `step`
+        # more salient on both sides: the prefix maximum of removed salience
+        # over pairs sorted by added salience answers it for every pair.
+        order = np.argsort(-x[within])
+        xs = x[within][order]
+        top_r = np.maximum.accumulate(y[within][order])
+        k = np.searchsorted(-xs, -(x + step), side="right")
+        ok = k > 0
+        ok[ok] &= top_r[k[ok] - 1] >= y[ok] + step
+        return ok
+
+    every = np.ones(len(x), dtype=bool)
+    under_word = stepped_below(every)
+    under_line = stepped_below(under_word)
     out = {}
-    cap = math.inf
-    for added, removed in (
-        ("diffAddedWord", "diffRemovedWord"),
-        ("diffAdded", "diffRemoved"),
-        ("diffAddedDimmed", "diffRemovedDimmed"),
+    allowed = under_line
+    for (added, removed), within in (
+        (("diffAddedDimmed", "diffRemovedDimmed"), under_line),
+        (("diffAdded", "diffRemoved"), under_word),
+        (("diffAddedWord", "diffRemovedWord"), every),
     ):
-        keep_a = np.flatnonzero(sal_a <= cap)
-        keep_r = np.flatnonzero(sal_r <= cap)
-        if not len(keep_a) or not len(keep_r):
+        candidates = np.flatnonzero(allowed & within)
+        if not len(candidates):
             raise ValueError(f"no diff pair meets the floors at {added}")
-        best = None
-        for a in keep_a[np.argsort(-sal_a[keep_a])]:
-            if best is not None and sal_a[a] <= best[0]:
-                break
-            sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r[:, keep_r], axis=2)
-            value = np.minimum(sal_a[a], sal_r[keep_r]) - DIFF_TIE_WEIGHT * (
-                gap_a[a] + gap_r[keep_r]
-            )
-            value[sep.min(axis=0) < floor] = -math.inf
-            r = int(np.argmax(value))
-            if np.isfinite(value[r]) and (best is None or value[r] > best[0]):
-                best = (float(value[r]), int(a), int(keep_r[r]))
-        if best is None:
-            raise ValueError(f"no diff pair meets the floors at {added}")
-        _, a, r = best
-        out[added] = tps.to_hex(lin_a[a][None])[0]
-        out[removed] = tps.to_hex(lin_r[r][None])[0]
-        cap = min(sal_a[a], sal_r[r]) - DIFF_SALIENCE_GAP
+        p = int(candidates[np.argmax(value[candidates])])
+        out[added] = tps.to_hex(lin_a[pa[p]][None])[0]
+        out[removed] = tps.to_hex(lin_r[pr[p]][None])[0]
+        allowed = (x >= x[p] + step) & (y >= y[p] + step)
     return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
