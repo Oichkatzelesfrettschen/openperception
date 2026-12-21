@@ -522,3 +522,36 @@ def test_problem_margins_scale_with_the_boost():
     wide = tf.Problem(family, spec["thresholds"], boost=4.0)
     assert wide.sep_margin == pytest.approx(1.12)
     assert tf.Problem(family, spec["thresholds"]).sep_margin == tf.SEPARATION_MARGIN
+
+
+def _oklch_chroma(hex_color):
+    import terminal_palette_search as tps
+
+    lab = tps.to_oklab(np.array([tp.linear_rgb(hex_color)]))[0]
+    return math.hypot(lab[1], lab[2])
+
+
+def test_anchored_diff_keeps_the_family_minimum_chroma(tmp_path):
+    _, spec, _ = _dracula_problem()
+    # Looser floors let the least-chroma search settle near gray (about
+    # 0.02 at these floors); the family's minChroma holds it up.
+    spec = json.loads(json.dumps(spec))
+    spec["thresholds"].update({"minTextContrast": 6.5, "minCvdDistance": 0.09})
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    family["diffSearch"]["minChroma"] = 0.04
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path)]
+    tf.main(["diff", *args, "--out", str(out)])
+    built = json.loads(out.read_text(encoding="utf-8"))
+    assert not [f for f in tp.check(built) if f.status == "FAIL"]
+    # Hex rounding moves Oklch chroma by under 0.005 at these lightnesses.
+    chroma = {
+        k: round(_oklch_chroma(v), 4)
+        for k, v in built["diff"].items()
+        if k.startswith("diff")
+    }
+    assert min(chroma.values()) >= 0.035, chroma

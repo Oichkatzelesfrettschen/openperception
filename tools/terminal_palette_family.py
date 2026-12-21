@@ -603,6 +603,7 @@ def _diff_grid(
     lightness: float,
     hue_deg: float,
     band: float,
+    min_chroma: float = 0.005,
 ) -> list[tuple[float, float, np.ndarray]]:
     """Backgrounds at one lightness within the hue band that keep every floor,
     as (chroma, hue gap to the anchor as a fraction of a half turn, linear RGB)."""
@@ -611,7 +612,7 @@ def _diff_grid(
     for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
         hue = math.radians(degrees % 360)
         top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
-        for chroma in np.arange(0.005, top, 0.0025):
+        for chroma in np.arange(min_chroma, top, 0.0025):
             lin = np.clip(
                 tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
             )
@@ -648,6 +649,10 @@ def search_anchored_diff(
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
+    # The least chroma a band may take; least-chroma search on a gray
+    # terminal otherwise settles on near-gray bands that separate by
+    # lightness alone.
+    min_chroma = float(rule.get("minChroma", 0.005))
     dark = rule["darkSide"]
     if dark not in ("added", "removed"):
         raise ValueError(f"darkSide {dark!r} is neither added nor removed")
@@ -674,8 +679,12 @@ def search_anchored_diff(
         pair = (top, top - offset) if dark == "removed" else (top - offset, top)
         reason = "no background meets the contrast floors"
         for l_added, l_removed in pair_placements(*pair, problem.bg_lightness, step):
-            side_a = _diff_grid(problem, role_y, fg_y, l_added, hue_added, band)
-            side_r = _diff_grid(problem, role_y, fg_y, l_removed, hue_removed, band)
+            side_a = _diff_grid(
+                problem, role_y, fg_y, l_added, hue_added, band, min_chroma
+            )
+            side_r = _diff_grid(
+                problem, role_y, fg_y, l_removed, hue_removed, band, min_chroma
+            )
             if not side_a or not side_r:
                 reason = "no background meets the contrast floors"
                 continue
