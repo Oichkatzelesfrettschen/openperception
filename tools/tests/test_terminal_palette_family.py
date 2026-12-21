@@ -370,6 +370,17 @@ def test_claude_status_colors_stay_apart_and_readable():
             assert tp.cvd_distance(status[a], status[b], mode) >= t["minCvdDistance"]
 
 
+def test_diff_subcommand_refuses_a_dim_role_mismatch(tmp_path):
+    _, spec, _ = _dracula_problem()
+    spec = json.loads(json.dumps(spec))
+    spec["dimRoles"] = [*spec["dimRoles"], "keyword"]
+    altered = tmp_path / "spec.json"
+    altered.write_text(json.dumps(spec), encoding="utf-8")
+    family = ROOT / "tokens" / "upstream" / "dracula.json"
+    with pytest.raises(SystemExit, match="dimRoles"):
+        tf.main(["diff", "--family", str(family), "--spec", str(altered)])
+
+
 def test_claude_status_colors_take_their_ansi_slots():
     family, spec, _ = _dracula_problem()
     assert family["claudeStatus"]
