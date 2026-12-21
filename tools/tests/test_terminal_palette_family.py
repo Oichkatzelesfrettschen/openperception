@@ -496,3 +496,29 @@ def test_stronger_diff_level_clears_the_level_below_it():
     # Against black the nominal levels already differ by more than the gap.
     assert tf.single_placements(0.271, 0.0, 0.221 + tf.DIFF_LEVEL_GAP) == [0.271]
     assert tf.single_placements(0.31, 0.0, 0.271 + tf.DIFF_LEVEL_GAP) == [0.31]
+
+
+def test_build_widens_margins_when_the_emitted_spec_fails_check(monkeypatch):
+    seen = []
+
+    def fake(family, base, seeds, iters, tolerance, background, boost):
+        seen.append(boost)
+        if boost < 2.0:
+            raise tf.CheckFailed("rounded hex misses a floor")
+        return {"anchor": {}}
+
+    monkeypatch.setattr(tf, "build_at", fake)
+    spec = tf.build({}, {}, [0], 1)
+    assert seen == [1.0, 2.0] and spec["anchor"]["marginBoost"] == 2.0
+    monkeypatch.setattr(
+        tf, "build_at", lambda *a: (_ for _ in ()).throw(tf.CheckFailed("x"))
+    )
+    with pytest.raises(tf.CheckFailed):
+        tf.build({}, {}, [0], 1)
+
+
+def test_problem_margins_scale_with_the_boost():
+    family, spec, _ = _dracula_problem()
+    wide = tf.Problem(family, spec["thresholds"], boost=4.0)
+    assert wide.sep_margin == pytest.approx(1.12)
+    assert tf.Problem(family, spec["thresholds"]).sep_margin == tf.SEPARATION_MARGIN

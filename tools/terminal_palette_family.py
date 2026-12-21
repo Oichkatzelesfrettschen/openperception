@@ -78,6 +78,8 @@ CEILINGS = ((1.5, 0.04), (2.0, 0.06), (2.5, 0.08), (4.0, 0.2))
 HUE_BANDS = (10.0, 20.0, 30.0, 45.0)
 SEPARATION_MARGIN = 1.03
 CONTRAST_MARGIN = 1.01
+# Multiples of both margins build tries in turn when hex rounding breaks a floor.
+MARGIN_BOOSTS = (1.0, 2.0, 4.0)
 PENALTY_WEIGHT = 50.0
 LIGHTNESS_CAP = 0.92
 # A start is accepted when its worst scaled constraint reaches -tolerance: the
@@ -167,11 +169,16 @@ class Problem:
         ceiling: tuple[float, float] = CEILINGS[-1],
         floor: str = "radial",
         background: str = BLACK,
+        boost: float = 1.0,
     ) -> None:
         if floor not in FLOOR_FORMS:
             raise ValueError(f"floor form {floor!r} not in {FLOOR_FORMS}")
         self.family = family
         self.background = background.lower()
+        # Scales the separation and contrast margins above 1; build raises it
+        # when the rounded hex of the best start misses a floor.
+        self.sep_margin = 1 + (SEPARATION_MARGIN - 1) * boost
+        self.contrast_margin = 1 + (CONTRAST_MARGIN - 1) * boost
         self.floor = floor
         self.band = band
         self.ceiling_rule = ceiling
@@ -292,11 +299,11 @@ class Problem:
         sep = np.linalg.norm(
             oklab[:, self.pairs[:, 0]] - oklab[:, self.pairs[:, 1]], axis=2
         )
-        blocks = [10 * (sep.ravel() - t["minCvdDistance"] * SEPARATION_MARGIN)]
+        blocks = [10 * (sep.ravel() - t["minCvdDistance"] * self.sep_margin)]
         y = lin @ tps.LUMA
         normal = tps.contrast(y, self.bg_y)
         blocks.append(
-            (normal - self.contrast_floor * CONTRAST_MARGIN) / self.contrast_floor
+            (normal - self.contrast_floor * self.contrast_margin) / self.contrast_floor
         )
         blocks.append((t["maxContrast"] - normal) / t["maxContrast"])
         seen = tps.contrast(
@@ -304,7 +311,7 @@ class Problem:
             self.bg_seen[self.models.dichromat],
         )
         blocks.append(
-            ((seen - self.role_floor * CONTRAST_MARGIN) / self.role_floor).ravel()
+            ((seen - self.role_floor * self.contrast_margin) / self.role_floor).ravel()
         )
         blocks.append(10 * (LIGHTNESS_CAP - lab[self.role_var, 0]))
         blocks.append(self.identity(x))
@@ -312,7 +319,7 @@ class Problem:
         if floor is not None and len(self.style_pairs):
             gray = np.cbrt(np.clip(y[self.role_var], 0, None))
             gap = gray[self.style_pairs[:, 0]] - gray[self.style_pairs[:, 1]]
-            blocks.append(10 * (self.style_sign * gap - floor * SEPARATION_MARGIN))
+            blocks.append(10 * (self.style_sign * gap - floor * self.sep_margin))
         blocks.append(10 * lin_raw.ravel())
         blocks.append(10 * (1 - lin_raw.ravel()))
         return np.concatenate(blocks)
@@ -724,6 +731,10 @@ def claude_ui(base: dict, family: dict, ansi: list[str]) -> dict:
     return ui
 
 
+class CheckFailed(ValueError):
+    """The best start's rounded hex misses a floor that check holds."""
+
+
 def build(
     family: dict,
     base_spec: dict,
@@ -731,6 +742,32 @@ def build(
     iters: int,
     tolerance: float | None = None,
     background: str = BLACK,
+) -> dict:
+    """The palette at the strictest identity level; when its rounded hex
+    misses a floor, the search reruns with wider margins (MARGIN_BOOSTS)."""
+    failure = None
+    for boost in MARGIN_BOOSTS:
+        try:
+            spec = build_at(
+                family, base_spec, seeds, iters, tolerance, background, boost
+            )
+        except CheckFailed as error:
+            failure = error
+            continue
+        if boost != 1.0:
+            spec["anchor"]["marginBoost"] = boost
+        return spec
+    raise failure
+
+
+def build_at(
+    family: dict,
+    base_spec: dict,
+    seeds: list[int],
+    iters: int,
+    tolerance: float | None,
+    background: str,
+    boost: float,
 ) -> dict:
     thresholds = dict(base_spec["thresholds"])
     thresholds.update(family.get("thresholds", {}))
@@ -750,7 +787,9 @@ def build(
     for band_index, ceiling_index in levels:
         band, ceiling = HUE_BANDS[band_index], CEILINGS[ceiling_index]
         for form in FLOOR_FORMS:
-            candidate = Problem(family, thresholds, band, ceiling, form, background)
+            candidate = Problem(
+                family, thresholds, band, ceiling, form, background, boost
+            )
             least = -math.inf
             for seed in seeds:
                 lch, distance, worst = candidate.project(seed, iters)
@@ -867,7 +906,7 @@ def build(
     }
     failed = [f for f in tp.check(spec) if f.status == "FAIL"]
     if failed:
-        raise ValueError(
+        raise CheckFailed(
             "the emitted spec fails check: "
             + "; ".join(f"{f.check} {f.detail} {f.value:.3f}" for f in failed)
         )
