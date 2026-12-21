@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -435,6 +436,9 @@ def test_pair_placements_clear_the_background_and_never_shrink_the_offset():
 
 def test_single_placement_prefers_the_lighter_edge_then_the_darker():
     assert tf.single_placements(0.271, 0.29) == pytest.approx([0.33, 0.25])
+    # A level that must clear the one before it by 0.084 keeps that clearance
+    # below the background too.
+    assert tf.single_placements(0.271, 0.29, 0.084) == pytest.approx([0.374, 0.206])
 
 
 def test_problem_background_sets_the_contrast_reference():
@@ -495,7 +499,11 @@ def test_harmony_figures_read_the_emitted_hex():
     assert th.hue_gaps(np.radians([0, 90, 180, 270])).tolist() == pytest.approx(
         [90] * 4
     )
-    assert "| min |diff step|" in th.markdown([f])
+    table = th.markdown([f])
+    assert "| min \\|diff step\\| |" in table
+    # Escaped bars keep the header, the delimiter and each row at one cell count.
+    widths = {len(re.split(r"(?<!\\)\|", line)) for line in table.splitlines()}
+    assert widths == {11}
 
 
 def test_stronger_diff_level_clears_the_level_below_it():

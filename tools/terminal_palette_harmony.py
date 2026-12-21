@@ -76,7 +76,7 @@ def figures(spec: dict) -> dict:
 def markdown(rows: list[dict]) -> str:
     head = (
         "| spec | background | min role contrast | L spread | C spread | "
-        "hue min gap | evenness | min |diff step| | min diff contrast |\n"
+        "hue min gap | evenness | min \\|diff step\\| | min diff contrast |\n"
         "|---|---|---|---|---|---|---|---|---|"
     )
     lines = [head]
