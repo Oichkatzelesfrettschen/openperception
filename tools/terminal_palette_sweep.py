@@ -82,6 +82,7 @@ def oklab(lin: np.ndarray) -> np.ndarray:
 def sweep(spec: dict) -> list[dict]:
     rows = []
     dim = set(spec.get("dimRoles", []))
+    background = spec.get("background", "#000000")
     for model, kind, severity, sim, deficiency in models():
         for group, colors in palette_groups(spec).items():
             names = list(colors)
@@ -102,9 +103,15 @@ def sweep(spec: dict) -> list[dict]:
                 "pair": pair,
             }
             if group == "code-roles":
-                y = simulated @ np.array([0.2126, 0.7152, 0.0722])
+                luma = np.array([0.2126, 0.7152, 0.0722])
+                y = simulated @ luma
+                # The terminal background passes through the same simulation.
+                bg_y = float(
+                    simulate_linear(sim, [background], deficiency, severity)[0] @ luma
+                )
                 contrast = {
-                    n: (float(v) + 0.05) / 0.05 for n, v in zip(names, y, strict=True)
+                    n: (max(float(v), bg_y) + 0.05) / (min(float(v), bg_y) + 0.05)
+                    for n, v in zip(names, y, strict=True)
                 }
                 text = {n: c for n, c in contrast.items() if n not in dim}
                 low = min(text, key=text.get)

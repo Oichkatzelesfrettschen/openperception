@@ -614,3 +614,49 @@ def test_salient_diff_refuses_an_empty_side(monkeypatch):
     monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
     with pytest.raises(ValueError, match="no diff pair meets the floors"):
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_diff_grid_widens_its_contrast_margin_with_the_build_boost():
+    family, spec, _ = _dracula_problem()
+    role_y = {
+        n: tp.relative_luminance(r["color"]) for n, r in spec["codeRoles"].items()
+    }
+    fg_y = tp.relative_luminance(spec["foreground"])
+    hue = math.degrees(tf.anchor(family)[family["diff"]["removed"]][2])
+
+    def count(boost: float) -> int:
+        problem = tf.Problem(family, spec["thresholds"], boost=boost)
+        return sum(
+            len(tf._diff_grid(problem, role_y, fg_y, lightness, hue, 30.0))
+            for lightness in np.arange(0.2, 0.36, 0.02)
+        )
+
+    # A retry at a wider margin must narrow the diff candidates too.
+    assert count(4.0) < count(1.0)
+
+
+def test_diff_refuses_a_family_whose_thresholds_differ_from_the_spec(tmp_path):
+    _, spec, _ = _dracula_problem()
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "dracula.json").read_text(encoding="utf-8")
+    )
+    family["thresholds"] = dict(family.get("thresholds", {}), minAchromatDistance=0.06)
+    spec_path, family_path, out = (tmp_path / n for n in ("s.json", "f.json", "o.json"))
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    family_path.write_text(json.dumps(family), encoding="utf-8")
+    args = ["--family", str(family_path), "--spec", str(spec_path), "--out", str(out)]
+    with pytest.raises(SystemExit, match="minAchromatDistance"):
+        tf.main(["diff", *args])
+    assert not out.exists()
+
+
+def test_sweep_measures_text_contrast_against_the_spec_background(monkeypatch):
+    import terminal_palette_sweep as sweep
+
+    _, spec, _ = _dracula_problem()
+    every_model = sweep.models
+    monkeypatch.setattr(sweep, "models", lambda: every_model()[:1])
+    black = next(r for r in sweep.sweep(spec) if "lowTextContrast" in r)
+    gray = dict(spec, background="#3a3a3a")
+    lifted = next(r for r in sweep.sweep(gray) if "lowTextContrast" in r)
+    assert lifted["lowTextContrast"][1] < black["lowTextContrast"][1] - 1

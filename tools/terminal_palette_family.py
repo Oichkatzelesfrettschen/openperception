@@ -15,7 +15,8 @@ WHAT: `anchor` merges the dark flavors of a family file in tokens/upstream/
      Machado 2009, Viénot 1999 and Brettel 1997 models; diff backgrounds take
      the least chroma that keeps added and removed apart under every model,
      inside a hue band around the family's diff anchors with one side darker
-     when the family file records a diffSearch rule. `diff` reruns only the
+     when the family file records a diffSearch rule, or, under its salient
+     objective, the pair farthest from the terminal background in every model. `diff` reruns only the
      diff backgrounds and the claudeStatus colors on a committed spec.
      The projection runs scipy.optimize SLSQP from the anchor and from
      perturbed starts; scipy is a development dependency.
@@ -398,7 +399,8 @@ def glare_capped(
 ) -> np.ndarray:
     """The color, darkened toward lightness `low` until its hex meets the
     glare cap that check holds every emitted color to on the background;
-    a color under the cap returns unchanged."""
+    a color under the cap returns unchanged. `low` must lie under the cap,
+    since the bisection returns it when no lighter point does."""
     hue = float(lch[2])
 
     def at(lightness: float) -> np.ndarray:
@@ -540,11 +542,11 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
                     y = float(lin @ tps.LUMA)
                     ok = (
                         tps.contrast(np.array(fg_y), y)
-                        >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+                        >= t["minDiffTextContrast"] * problem.contrast_margin
                     )
                     ok = ok and all(
                         tps.contrast(np.array(ry), y)
-                        >= CONTRAST_MARGIN
+                        >= problem.contrast_margin
                         * (
                             t["minDiffDimContrast"]
                             if n in problem.dim
@@ -570,7 +572,7 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
             side = warm(hue)
             cost_a[side != warm(np.array([hue_added]))[0]] = np.inf
             cost_r[side != warm(np.array([hue_removed]))[0]] = np.inf
-            floor = t["minCvdDistance"] * SEPARATION_MARGIN
+            floor = t["minCvdDistance"] * problem.sep_margin
             best = None
             for a in np.argsort(cost_a):
                 if not np.isfinite(cost_a[a]) or (
@@ -621,11 +623,11 @@ def _diff_grid(
             y = float(lin @ tps.LUMA)
             ok = (
                 tps.contrast(np.array(fg_y), y)
-                >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+                >= t["minDiffTextContrast"] * problem.contrast_margin
             )
             ok = ok and all(
                 tps.contrast(np.array(ry), y)
-                >= CONTRAST_MARGIN
+                >= problem.contrast_margin
                 * (
                     t["minDiffDimContrast"]
                     if n in problem.dim
@@ -661,7 +663,7 @@ def search_anchored_diff(
     hue_added, hue_removed = _diff_anchors(problem, band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
-    floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
+    floor = problem.t["minCvdDistance"] * problem.sep_margin
     out = {}
     step = DIFF_MIN_STEP
     for added, removed in sorted(
@@ -761,12 +763,12 @@ def _salient_side(
     grid = np.array(rows).reshape(-1, 4)
     lin = np.clip(tps.lch_to_linear(grid[:, :3]), 0, 1)
     y = lin @ tps.LUMA
-    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * problem.contrast_margin
     for name, ry in role_y.items():
         floor = (
             t["minDiffDimContrast"] if name in problem.dim else t["minDiffTextContrast"]
         )
-        ok &= tps.contrast(y, ry) >= floor * CONTRAST_MARGIN
+        ok &= tps.contrast(y, ry) >= floor * problem.contrast_margin
     lin, gap = lin[ok], grid[ok, 3]
     sims = problem.models.apply(lin)
     lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
@@ -785,11 +787,11 @@ def search_salient_diff(
     """Diff backgrounds that stand out most from the terminal in every vision
     model while every code role keeps its text contrast on them.
 
-    Each band sits at least DIFF_MIN_STEP above the terminal background in
-    Oklab lightness, so a band never reads as a hole in a gray terminal. The
+    Each band sits at Oklab lightness max(background + DIFF_MIN_STEP,
+    DIFF_MIN_LEVEL), so a band never reads as a hole in a gray terminal. The
     word level takes the most salient pair that keeps the CVD floor between
-    added and removed; the line and dimmed levels each stand DIFF_SALIENCE_GAP
-    less salient than the level above them.
+    added and removed; the line and dimmed levels each stand at least
+    DIFF_SALIENCE_GAP less salient than the level above them.
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
@@ -797,7 +799,7 @@ def search_salient_diff(
     hue_added, hue_removed = _diff_anchors(problem, band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
-    floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
+    floor = problem.t["minCvdDistance"] * problem.sep_margin
     low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
     lin_a, lab_a, sal_a, gap_a = _salient_side(
         problem, role_y, fg_y, hue_added, band, min_chroma, low
@@ -1129,6 +1131,15 @@ def main(argv: list[str] | None = None) -> int:
         # The code roles stay as built; only the diff backgrounds and the
         # status colors that the family maps to ANSI slots are recomputed.
         spec = json.loads(args.spec.read_text(encoding="utf-8"))
+        merged = dict(spec["thresholds"], **family.get("thresholds", {}))
+        if merged != spec["thresholds"]:
+            changed = sorted(
+                k for k in merged if merged[k] != spec["thresholds"].get(k)
+            )
+            raise SystemExit(
+                f"family thresholds {changed} differ from the spec's; the diff "
+                "floors would change, so rebuild the spec"
+            )
         problem = Problem(family, spec["thresholds"], background=spec["background"])
         if sorted(problem.dim) != sorted(spec["dimRoles"]):
             raise SystemExit(
