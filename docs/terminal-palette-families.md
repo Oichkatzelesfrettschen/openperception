@@ -100,6 +100,25 @@ now takes the least chroma that keeps added and removed 0.103 apart under
 every model, with each side held to the warm or cool half of the hue circle
 its family uses; peaks fall to 0.075 to 0.105.
 
+Dracula takes a second diff rule, recorded as `diffSearch` in
+`tokens/upstream/dracula.json`. Added stays within 30° of Dracula green and
+removed within 30° of Dracula pink, the band of the code roles, and removed
+sits darker by a fixed Oklab lightness offset: 0.09 on the line and dimmed
+levels and 0.07 on the word level. The word level found no pair with added at
+lightness 0.310 or 0.300 and finds one at 0.290. Anchored on green and red,
+an exploratory grid (hue steps of 2.5°, chroma steps of 0.0025) found no pair
+inside the band that keeps 0.103 apart at offsets of 0, 0.03, 0.06 or 0.09,
+and at 0.12 only near-gray pairs of chroma 0.005: red and green lie on one
+protan and deutan confusion line, so their separation has to come from
+lightness. The least-chroma pair at each level, with ties broken toward both
+anchor hues, gives line backgrounds #142d18 and #1a0a20 at chroma 0.05, and
+the spec passes all 176 checks. The offsets record the rendered candidate the
+owner picked from three on 2026-12-20; they are a choice, not an optimum. A
+consensus rebuild now reads Dracula's removed anchor as pink. The family file's
+`claudeStatus` maps Claude Code's success, error, warning and usage-meter
+colors to ANSI green, red and yellow, whose pairs the base-hue checks hold to
+the separation floor.
+
 ## Decomposition to first principles
 
 Each observer keeps a different set of coordinates of a color. Normal vision
@@ -245,6 +264,7 @@ OpenAlex resolved each DOI above on 2026-12-20.
 ```sh
 python3 tools/terminal_palette_family.py build --family tokens/upstream/dracula.json --out tokens/terminal-dracula-daltonized.json
 python3 tools/terminal_palette_family.py consensus --family tokens/upstream/dracula.json tokens/upstream/catppuccin.json tokens/upstream/openperception-oled.json --out tokens/upstream/consensus.json
+python3 tools/terminal_palette_family.py diff --family tokens/upstream/dracula.json --spec tokens/terminal-dracula-daltonized.json --out tokens/terminal-dracula-daltonized.json
 python3 tools/terminal_palette.py --spec tokens/terminal-dracula-daltonized.json check
 python3 tools/terminal_palette_explorer.py axes --color "#7f7f7f"
 python3 tools/terminal_palette_preview.py --family tokens/upstream/dracula.json --spec tokens/terminal-dracula-daltonized.json --out preview.png
