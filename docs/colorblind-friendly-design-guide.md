@@ -25,14 +25,14 @@ This guide provides practical palettes, UI/UX patterns, and data visualization r
 
 Base hexes (non‑CVD default):
 
-- Indigo: `#3730A3` (700), `#4F46E5` (600), `#6366F1` (500), `#C7D2FE` (200)
+- Indigo: `#391DA7` (700), `#4F46E5` (600), `#6366F1` (500), `#C7D2FE` (200)
 - Magenta: `#86198F` (700), `#C026D3` (600), `#E879F9` (400), `#F5D0FE` (200)
 - Gray: `#111827` (900), `#1F2937` (800), `#374151` (700), `#6B7280` (500), `#9CA3AF` (400), `#D1D5DB` (300), `#E5E7EB` (200), `#F3F4F6` (100), `#FFFFFF` (0)
 
 Recommended text and surfaces:
 
 - Text on light: `#111827` on `#FFFFFF` (≈ 15:1)
-- Primary on light: `#3730A3` link/buttons on `#FFFFFF` (≥ 7:1 with white text on `#3730A3`)
+- Primary on light: `#391DA7` link/buttons on `#FFFFFF` (≥ 7:1 with white text on `#391DA7`)
 - Accent on light: `#86198F` link/buttons on `#FFFFFF` (≥ 6:1 with white text on `#86198F`)
 - Surfaces: use Gray 50–200 for cards and panels, with borders Gray 200–300.
 
@@ -103,7 +103,7 @@ General rules:
 
 Brand‑first categorical set (works broadly; verify per dataset):
 
-- 1: Indigo 700 `#3730A3` (solid, ●)
+- 1: Indigo 700 `#391DA7` (solid, ●)
 - 2: Magenta 600 `#C026D3` (dash, ▲)
 - 3: Indigo 500 `#6366F1` (dot, ■)
 - 4: Gray 700 `#374151` (dash‑dot, ◆)
