@@ -13,12 +13,17 @@ WHAT: `anchor` merges the dark flavors of a family file in tokens/upstream/
      by a weighted squared Oklab distance whose hue term carries four times the
      weight, that meets every floor of tools/terminal_palette.py under the
      Machado 2009, Viénot 1999 and Brettel 1997 models; diff backgrounds take
-     the least chroma that keeps added and removed apart under every model.
+     the least chroma that keeps added and removed apart under every model,
+     inside a hue band around the family's diff anchors with one side darker
+     when the family file records a diffSearch rule. `diff` reruns only the
+     diff backgrounds and the claudeStatus colors on a committed spec.
      The projection runs scipy.optimize SLSQP from the anchor and from
      perturbed starts; scipy is a development dependency.
 HOW: python3 tools/terminal_palette_family.py anchor --family tokens/upstream/dracula.json
      python3 tools/terminal_palette_family.py build --family tokens/upstream/dracula.json \\
          --out tokens/terminal-dracula-daltonized.json
+     python3 tools/terminal_palette_family.py diff --family tokens/upstream/dracula.json \\
+         --spec tokens/terminal-dracula-daltonized.json --out tokens/terminal-dracula-daltonized.json
 """
 
 from __future__ import annotations
@@ -85,6 +90,9 @@ DIFF_LIGHTNESS = {
     ("diffAddedWord", "diffRemovedWord"): 0.310,
 }
 DIFF_HUE_COST = 0.02
+# Tie-break weight of the anchored diff search: 1e-3 times a summed hue gap
+# below 1 stays under the 0.0025 chroma step of its grid.
+DIFF_TIE_WEIGHT = 1e-3
 
 
 def hex_lch(color: str) -> np.ndarray:
@@ -455,6 +463,126 @@ def search_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
     return out
 
 
+def _diff_grid(
+    problem: Problem,
+    role_y: dict[str, float],
+    fg_y: float,
+    lightness: float,
+    hue_deg: float,
+    band: float,
+) -> list[tuple[float, float, np.ndarray]]:
+    """Backgrounds at one lightness within the hue band that keep every floor,
+    as (chroma, hue gap to the anchor as a fraction of a half turn, linear RGB)."""
+    t = problem.t
+    cands = []
+    for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
+        hue = math.radians(degrees % 360)
+        top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+        for chroma in np.arange(0.005, top, 0.0025):
+            lin = np.clip(
+                tps.lch_to_linear(np.array([[lightness, chroma, hue]]))[0], 0, 1
+            )
+            y = float(lin @ tps.LUMA)
+            ok = (
+                tps.contrast(np.array(fg_y), y)
+                >= t["minDiffTextContrast"] * CONTRAST_MARGIN
+            )
+            ok = ok and all(
+                tps.contrast(np.array(ry), y)
+                >= CONTRAST_MARGIN
+                * (
+                    t["minDiffDimContrast"]
+                    if n in problem.dim
+                    else t["minDiffTextContrast"]
+                )
+                for n, ry in role_y.items()
+            )
+            if ok:
+                gap = float(hue_gap(np.array(hue), math.radians(hue_deg)))
+                cands.append((float(chroma), gap, lin))
+    return cands
+
+
+def search_anchored_diff(
+    problem: Problem, roles: dict[str, dict], foreground: str
+) -> dict:
+    """Least-chroma diff backgrounds inside a hue band around the family's
+    added and removed anchors, with one side darker by a recorded offset.
+
+    Red and green anchors fall on one protan and deutan confusion line, so a
+    pair inside a narrow band around both separates by lightness alone; the
+    offset supplies that lightness and the band keeps the family's hues.
+    """
+    rule = problem.family["diffSearch"]
+    band = float(rule["hueBand"])
+    dark = rule["darkSide"]
+    if dark not in ("added", "removed"):
+        raise ValueError(f"darkSide {dark!r} is neither added nor removed")
+    targets = problem.targets
+    hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
+    hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
+    role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
+    fg_y = tp.relative_luminance(foreground)
+    floor = problem.t["minCvdDistance"] * SEPARATION_MARGIN
+    out = {}
+    for added, removed in DIFF_LIGHTNESS:
+        level = rule["levels"][added]
+        top, offset = float(level["lightness"]), float(level["offset"])
+        l_added, l_removed = (
+            (top, top - offset) if dark == "removed" else (top - offset, top)
+        )
+        side_a = _diff_grid(problem, role_y, fg_y, l_added, hue_added, band)
+        side_r = _diff_grid(problem, role_y, fg_y, l_removed, hue_removed, band)
+        if not side_a or not side_r:
+            raise ValueError(f"no background meets the contrast floors at {added}")
+        lin_a = np.stack([c[2] for c in side_a])
+        lin_r = np.stack([c[2] for c in side_r])
+        lab_a, lab_r = (
+            tps.to_oklab(s.reshape(-1, 3)).reshape(s.shape)
+            for s in (problem.models.apply(lin_a), problem.models.apply(lin_r))
+        )
+        chroma_a = np.array([c[0] for c in side_a])
+        chroma_r = np.array([c[0] for c in side_r])
+        gap_a = np.array([c[1] for c in side_a])
+        gap_r = np.array([c[1] for c in side_r])
+        # The larger chroma of the pair decides; among pairs of equal chroma,
+        # the one nearer both anchor hues wins. Grid chroma steps by 0.0025
+        # and the summed gap stays under 1, so the tie term never outweighs
+        # a chroma step.
+        best = None
+        for a in np.lexsort((gap_a, chroma_a)):
+            if best is not None and chroma_a[a] > best[1]:
+                break
+            sep = np.linalg.norm(lab_a[:, a][:, None] - lab_r, axis=2).min(axis=0)
+            pair = np.maximum(chroma_a[a], chroma_r)
+            key = pair + DIFF_TIE_WEIGHT * (gap_a[a] + gap_r)
+            key[sep < floor] = np.inf
+            r = int(np.argmin(key))
+            if np.isfinite(key[r]) and (best is None or key[r] < best[0]):
+                best = (float(key[r]), float(pair[r]), int(a), r)
+        if best is None:
+            raise ValueError(f"no diff pair meets the floors at {added}")
+        _, _, a, r = best
+        out[added] = tps.to_hex(lin_a[a][None])[0]
+        out[removed] = tps.to_hex(lin_r[r][None])[0]
+    return out
+
+
+def family_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> dict:
+    """The family's diff search: anchored when it records one, else least chroma."""
+    if "diffSearch" in problem.family:
+        return search_anchored_diff(problem, roles, foreground)
+    return search_diff(problem, roles, foreground)
+
+
+def claude_ui(base: dict, family: dict, ansi: list[str]) -> dict:
+    """Claude Code UI colors, with the family's status keys taken from ANSI slots."""
+    ui = dict(base)
+    for key, slot in family.get("claudeStatus", {}).items():
+        ui[key] = ansi[int(slot)]
+    return ui
+
+
 def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
     thresholds = dict(base_spec["thresholds"])
     thresholds.update(family.get("thresholds", {}))
@@ -527,17 +655,18 @@ def build(family: dict, base_spec: dict, seeds: list[int], iters: int) -> dict:
                 4,
             ),
         }
+    ansi = build_ansi(problem, lch)
     spec = {
         "name": family["outputName"],
         "schemaVersion": base_spec["schemaVersion"],
         "description": family["outputDescription"],
         "background": "#000000",
         "foreground": foreground,
-        "ansi": build_ansi(problem, lch),
+        "ansi": ansi,
         "codeRoles": code_roles,
         "claudeAnsiRoles": dict(CLAUDE_ANSI_ROLES),
-        "diff": search_diff(problem, code_roles, foreground),
-        "claudeUi": base_spec["claudeUi"],
+        "diff": family_diff(problem, code_roles, foreground),
+        "claudeUi": claude_ui(base_spec["claudeUi"], family, ansi),
         "thresholds": thresholds,
         "dimRoles": sorted(problem.dim),
         "simulation": base_spec["simulation"],
@@ -629,6 +758,10 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out", type=Path)
     b.add_argument("--seeds", type=int, nargs="+", default=list(range(8)))
     b.add_argument("--iters", type=int, default=400)
+    d = sub.add_parser("diff")
+    d.add_argument("--family", type=Path, required=True)
+    d.add_argument("--spec", type=Path, required=True)
+    d.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.command == "consensus":
         families = [json.loads(p.read_text(encoding="utf-8")) for p in args.family]
@@ -642,7 +775,15 @@ def main(argv: list[str] | None = None) -> int:
                 f"{name:<10} L {lightness:.3f} C {chroma:.3f} h {math.degrees(hue) % 360:6.1f}"
             )
         return 0
-    spec = build(family, tp.load_spec(args.base), args.seeds, args.iters)
+    if args.command == "diff":
+        # The code roles stay as built; only the diff backgrounds and the
+        # status colors that the family maps to ANSI slots are recomputed.
+        spec = json.loads(args.spec.read_text(encoding="utf-8"))
+        problem = Problem(family, spec["thresholds"])
+        spec["diff"] = family_diff(problem, spec["codeRoles"], spec["foreground"])
+        spec["claudeUi"] = claude_ui(spec["claudeUi"], family, spec["ansi"])
+    else:
+        spec = build(family, tp.load_spec(args.base), args.seeds, args.iters)
     text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")
