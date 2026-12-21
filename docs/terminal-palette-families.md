@@ -156,6 +156,42 @@ missed by 0.025; at 6.0:1 and 0.08 every family passed. The owner kept the
 black background (2026-12-21), so no gray spec is tracked; the candidates and
 their records stay outside the repository.
 
+### The 30-degree Catppuccin (T141)
+
+A build that accepts a worst scaled constraint of -0.01 reaches Catppuccin at
+a 30° hue band with a 2.5 times chroma ceiling (objective 0.146 against 0.158
+at 45°), and its rounded hex passes all 176 checks. The multi-model sweep
+rejects it: type and plain stand 0.0991 apart under Brettel 1997 tritan at
+severity 0.9, against the 0.10 floor, while the 45° palette holds 0.1013 at
+its worst sweep point (Machado protan, keyword and function). The build
+constrains Brettel at severities 0.25, 0.5, 0.75 and 1.0 with a 3 percent
+separation margin, and the sweep samples twenty severities; at the default
+tolerance the margin absorbs the dip between sampled severities (the 45°
+palette's Brettel tritan worst also lies at 0.9, 0.1015), and a 0.01 tolerance
+spends it. The 30° band is therefore feasible only to within the tolerance, as
+the warm-start runs above found.
+
+The visible gain is small. Between the two palettes the code roles move by
+CIEDE2000 (Sharma, Wu and Dalal 2005) 0.2 to 1.9, except constant at 3.8;
+the diff line and dimmed backgrounds are identical, and the word backgrounds
+move. Color difference thresholds grow as marks shrink (Stone, Szafir and
+Setlur 2014; Szafir 2017), so differences under about 2 on glyph strokes sit
+near or below what a reader resolves; constant, 10° nearer Catppuccin red
+(-30.6° against -40.8° from its anchor), is the one role whose change reads.
+Plain moves the other way, 25.2° from its anchor against 17.8°. Studies of
+syntax coloring measure small or absent comprehension effects (Sarkar 2015;
+Beelders and du Plessis 2015; Hannebauer, Hesenius and Gruhn 2018), so a
+role color earns its place by staying distinct from its neighbors (Gramazio,
+Laidlaw and Schloss 2016) and by resonating with its name (Lin et al. 2013),
+the second of which favors the 30° constant alone. Rendered side by side
+under protan, deutan, tritan and achromat simulation (`terminal_palette_preview.py
+--spec` with both specs), the two palettes read alike.
+
+Catppuccin stays at 45°, and the family file sets no build tolerance, so a
+rebuild runs at the default tolerance under which the tracked spec was built. `buildTolerance` remains for a family that
+needs it, and the sweep test holds whatever spec it produces. Open: a per-role
+hue band that tightens constant alone.
+
 ## Decomposition to first principles
 
 Each observer keeps a different set of coordinates of a color. Normal vision
@@ -293,8 +329,12 @@ implement it.
 - Piepenbrock, Mayr, Mund and Buchner (2013), Ergonomics, doi:10.1080/00140139.2013.790485: legibility advantage of dark text on light backgrounds, the cost a dark theme accepts.
 - Sangwine (1996), Electronics Letters, doi:10.1049/el:19961331, and Ell and Sangwine (2007), IEEE TIP, doi:10.1109/tip.2006.884955: quaternion and hypercomplex color.
 - Okabe and Ito (2008), "Color Universal Design", a web publication without an OpenAlex record.
+- Stone, Szafir and Setlur (2014), Color and Imaging Conference, doi:10.2352/cic.2014.22.1.art00045, and Szafir (2017), IEEE TVCG, doi:10.1109/tvcg.2017.2744359: color difference thresholds that grow as marks shrink.
+- Gramazio, Laidlaw and Schloss (2016), IEEE TVCG, doi:10.1109/tvcg.2016.2598918: discriminable and preferable categorical palettes.
+- Lin, Fortuna, Kulkarni, Stone and Heer (2013), Computer Graphics Forum, doi:10.1111/cgf.12127: semantically resonant colors.
+- Sarkar (2015), PPIG, OpenAlex W2891983174 (no DOI); Beelders and du Plessis (2015), Journal of Eye Movement Research, doi:10.16910/jemr.9.1.1; Hannebauer, Hesenius and Gruhn (2018), Empirical Software Engineering, doi:10.1007/s10664-017-9579-0: measured effects of syntax coloring on reading and comprehension.
 
-OpenAlex resolved each DOI above on 2026-12-20.
+OpenAlex resolved each DOI above on 2026-12-20, and the five entries before this line on 2026-12-21.
 
 ## Reproduce
 

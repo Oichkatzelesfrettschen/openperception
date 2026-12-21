@@ -258,9 +258,11 @@ to external URLs.
 - [x] T140 Port Dracula and Catppuccin to the terminal floors by
   identity-constrained projection, with an achromat-style floor and a
   consensus palette as a negative result (`docs/terminal-palette-families.md`).
-- [ ] T141 Decide the Catppuccin 30-degree near miss: accept a tolerance at the
-  build's identity check or keep 45 degrees (`docs/terminal-palette-families.md`,
-  "Results").
+- [x] T141 Decide the Catppuccin 30-degree near miss: accept a tolerance at the
+  build's identity check or keep 45 degrees. Kept 45 degrees: the 30-degree
+  build fails the severity sweep (0.0991 against 0.10) and moves seven of eight
+  roles by CIEDE2000 under 2 (`docs/terminal-palette-families.md`, "The
+  30-degree Catppuccin (T141)").
 - [ ] T142 Close the family-port open items: ANSI-only identity record, the
   consensus red vote, a Make target for the family outputs, and the
   unprobed conjectures (`docs/terminal-palette-families.md`, "Open items").
