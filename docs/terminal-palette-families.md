@@ -211,16 +211,17 @@ constraints negative, all from hex rounding of the identity block), so the
 solver's starts miss a nearly feasible point and those runs leave open
 whether a 30° palette passes the sweep (T144).
 
-A warm start settles the solver question (T144). With every sweep severity
-constrained, a 1 percent separation margin and SLSQP started at a given
-palette, the tracked 45° spec is accepted in 125 s and its rebuild reads a
-sweep worst of 0.1008. Started at the 30° palette, the same solve is
-accepted (check 176 of 176) and lifts Brettel tritan to 0.1001, but the
-sweep worst moves to Machado tritan at severity 0.8 (green and cyan, the
-base hues) at 0.0999. At the build's 3 percent margin no 30° start near that
-palette meets the floors (best worst constraint -0.006). The warm route finds
-no 30° Catppuccin that passes the sweep; a 30° palette far from the
-four-severity one stays unsearched.
+A warm start settles the solver question (T144). With all twenty Brettel
+severities constrained (the build's Machado set stays at 0.1 to 1.0 in steps
+of 0.1) and SLSQP started at a given palette, the tracked 45° spec is
+accepted at separation margins of 1, 1.5 and 2 percent, each rebuild reading
+a sweep worst of 0.1007 or 0.1008. Started at the 30° palette, the same solve
+is accepted at 1 and 1.5 percent (all 176 checks pass) but reads sweep worsts
+of 0.0999 (Machado tritan at severity 0.8, green and cyan) and 0.0996 (Viénot
+1999, a model outside the build's set), and at 2 percent, where the 45°
+control is accepted, no 30° start meets the floors (best worst constraint
+-0.001). Near the four-severity 30° palette no 30° Catppuccin passes the
+sweep; a 30° palette far from it stays unsearched.
 
 Between the two palettes the code roles move by CIEDE2000 (Sharma, Wu and
 Dalal 2005) 0.2 to 1.9, except constant at 3.8; the diff line and dimmed
