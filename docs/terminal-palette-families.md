@@ -191,7 +191,7 @@ toward pink. Letting the mauve take any lightness within 12.5 degrees of its
 hue opens gold, teal, cyan and azure only with the removed line band darkened
 to #160716 through #210b1a (salience 0.15 to 0.17), the near-black band the
 owner rejected on 2026-12-21. `addedHue` 265 with `addedBand` 7.5 gives line #0e1781, dimmed
-#19117b and word #04148e: salience 0.29 to 0.32, all 176 checks, and a sweep
+#19117b and word #04148e: salience 0.29 to 0.32 over the three levels, all 176 checks, and a sweep
 worst of 0.1096 across the twenty-severity models. Blue light carries little
 luminance, so ultramarine passes the cap that the comment floor sets on green
 and mauve. The costs are measured: the comment role reads 3.11 to 3.31 on the
@@ -203,13 +203,13 @@ sides apart. The Modus themes replace green with blue in deuteranopia diffs.
 
 Schloss and Palmer found pair preference and harmony both rise with hue
 similarity, and pairs of strongly contrasting hue judged neither; green sits
-about 160 degrees from mauve in Oklab hue, ultramarine about 75. The Ou and
+about 160 degrees from mauve in Oklab hue, ultramarine 62 to 75 by level. The Ou and
 Luo model, now `diffHarmony` in `terminal_palette_harmony.py`, scores the line
 pairs at -0.95 (green) and -0.86 (ultramarine), a gap of 0.09. Over the 1431
 pairs of the paper's 54 stimuli the implementation spans -1.16 to 1.37 against
 the published -1.24 to 1.39 (checked outside this repository against the
-paper's Table I), a 0.08 shortfall at the low end, and the bands near CIELAB
-L* 10 lie below the stimuli's L* 34 to 80; the model therefore gives no
+paper's Table I), a 0.08 shortfall at the low end, and the bands at CIELAB
+L* 16 to 18 lie below the stimuli's L* 34 to 80; the model therefore gives no
 reliable ranking of the two pairs. Costa and Mazzaferri rated
 blues the most pleasant single hues and found base-color effects larger than
 hue-contrast effects in pairs. Schnizer, Fuchs and Mayer add adjacent
