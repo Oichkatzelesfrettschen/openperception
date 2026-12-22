@@ -872,6 +872,16 @@ def _salient_side(
     return lin, lab, salience, gap
 
 
+def _chroma_range(value: object) -> tuple[float, float]:
+    """A family's [least, greatest] Oklab chroma, or a ValueError."""
+    numbers = isinstance(value, (list, tuple)) and all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) for v in value
+    )
+    if not numbers or len(value) != 2 or not 0 <= value[0] <= value[1] < math.inf:
+        raise ValueError(f"addedChroma {value!r} is not a chroma range")
+    return float(value[0]), float(value[1])
+
+
 def _salient_pairs(
     lab_a: np.ndarray, lab_r: np.ndarray, floor: float
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -903,8 +913,9 @@ def search_salient_diff(
     dimmed level), then the line level, then the word level. A family that
     records removedFixed keeps those removed bands and searches the added side
     alone, in addedBand around addedHue when it records them. addedChroma, a
-    least and greatest Oklab chroma, replaces minChroma on the added side, so
-    that side can be a gray or a grayed hue.
+    least and greatest Oklab chroma sampled from the least in steps of 0.005,
+    replaces minChroma on the added side, so that side can be a gray or a
+    grayed hue.
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
@@ -915,13 +926,20 @@ def search_salient_diff(
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * problem.sep_margin
     low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
-    least, greatest = rule.get("addedChroma", (min_chroma, 0.2))
-    if not 0 <= least <= greatest:
-        raise ValueError(f"addedChroma {least} to {greatest} is not a chroma range")
-    # The grid's stop is exclusive; the offset keeps the greatest chroma in it.
+    least, greatest = min_chroma, 0.2
+    if "addedChroma" in rule:
+        least, greatest = _chroma_range(rule["addedChroma"])
+        # The grid's stop is exclusive; the offset keeps an on-step greatest
+        # chroma in it.
+        greatest += 1e-9
     lin_a, lab_a, sal_a, gap_a = _salient_side(
-        problem, role_y, fg_y, hue_added, added_band, least, low, greatest + 1e-9
+        problem, role_y, fg_y, hue_added, added_band, least, low, greatest
     )
+    if "addedChroma" in rule and not len(sal_a):
+        raise ValueError(
+            f"no added band in addedChroma {rule['addedChroma']} meets the "
+            "diff contrast floors"
+        )
     if "removedFixed" in rule:
         return _salient_added(
             problem,
@@ -977,6 +995,8 @@ def family_diff(problem: Problem, roles: dict[str, dict], foreground: str) -> di
     least chroma."""
     if problem.family.get("diffSearch", {}).get("objective") == "salient":
         return search_salient_diff(problem, roles, foreground)
+    if "addedChroma" in problem.family.get("diffSearch", {}):
+        raise ValueError("addedChroma needs the salient diff objective")
     if "diffSearch" in problem.family:
         return search_anchored_diff(problem, roles, foreground)
     return search_diff(problem, roles, foreground)

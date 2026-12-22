@@ -748,11 +748,15 @@ def test_pinned_removed_diff_names_every_removed_level():
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
-def test_salient_diff_holds_the_added_side_in_its_chroma_range():
+@pytest.mark.parametrize("pinned", [False, True])
+def test_salient_diff_holds_the_added_side_in_its_chroma_range(pinned):
     import terminal_palette_search as tps
 
     family, spec, _ = _dracula_problem()
+    pins = family["diffSearch"]["removedFixed"]
     family = _green_pink(family)
+    if pinned:
+        family["diffSearch"]["removedFixed"] = pins
     problem = tf.Problem(family, spec["thresholds"])
 
     def added_chroma(diff: dict) -> list[float]:
@@ -761,24 +765,73 @@ def test_salient_diff_holds_the_added_side_in_its_chroma_range():
             for key, _ in tf.DIFF_LIGHTNESS
         ]
 
-    free = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    free = tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
     # Without the range the green side takes more chroma than a green-gray holds.
     assert max(added_chroma(free)) > 0.05
-    family["diffSearch"]["addedChroma"] = [0.025, 0.04]
-    diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    # The range sits under the family's minChroma, so either bound alone fails.
+    assert family["diffSearch"]["minChroma"] == 0.04
+    family["diffSearch"]["addedChroma"] = [0.015, 0.025]
+    diff = tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
     # Rounding to hex moves a dark color's chroma by under 0.004.
-    assert all(0.021 <= c <= 0.044 for c in added_chroma(diff)), diff
+    assert all(0.011 <= c <= 0.029 for c in added_chroma(diff)), diff
     assert not [f for f in tp.check({**spec, "diff": diff}) if f.status == "FAIL"]
 
 
-@pytest.mark.parametrize("chroma", [[0.04, 0.02], [-0.01, 0.02]])
+def test_catppuccin_diff_is_its_family_search():
+    # A family without addedChroma searches the grid it searched before the key.
+    family = json.loads(
+        (ROOT / "tokens" / "upstream" / "catppuccin.json").read_text("utf-8")
+    )
+    assert "addedChroma" not in family["diffSearch"]
+    spec = tp.load_spec(ROOT / "tokens" / "terminal-catppuccin-daltonized.json")
+    problem = tf.Problem(family, spec["thresholds"])
+    diff = tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
+    assert diff == spec["diff"]
+
+
+def test_default_added_side_stops_where_the_removed_side_stops(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(_green_pink(family), spec["thresholds"])
+    side, stops = tf._salient_side, []
+
+    def spy(*args):
+        stops.append(args[7] if len(args) > 7 else 0.2)
+        return side(*args)
+
+    monkeypatch.setattr(tf, "_salient_side", spy)
+    tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
+    assert stops == [0.2, 0.2]
+
+
+@pytest.mark.parametrize(
+    "chroma",
+    [[0.04, 0.02], [-0.01, 0.02], [0.04], [0.01, "x"], [0.01, math.inf], 0.02],
+)
 def test_salient_diff_refuses_a_malformed_chroma_range(chroma):
     family, spec, _ = _dracula_problem()
     family = _green_pink(family)
     family["diffSearch"]["addedChroma"] = chroma
     problem = tf.Problem(family, spec["thresholds"])
     with pytest.raises(ValueError, match="is not a chroma range"):
-        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+        tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_salient_diff_names_a_chroma_range_outside_the_gamut():
+    family, spec, _ = _dracula_problem()
+    family = _green_pink(family)
+    family["diffSearch"]["addedChroma"] = [0.35, 0.36]
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="no added band in addedChroma"):
+        tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_anchored_diff_refuses_a_chroma_range():
+    family, spec, _ = _dracula_problem()
+    family = _green_pink(family)
+    family["diffSearch"].update(objective="anchored", addedChroma=[0.015, 0.025])
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="needs the salient diff objective"):
+        tf.family_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
 def test_anchored_diff_searches_the_added_side_in_the_added_band(monkeypatch):
@@ -922,6 +975,8 @@ def test_hue_spread_hybrid_takes_the_widest_least_hue_gap():
 
 
 def test_hue_spread_hybrid_diff_is_a_grayed_green_against_plum():
+    import terminal_palette_search as tps
+
     upstream = ROOT / "tokens" / "upstream"
     family = json.loads((upstream / "hybrid-huespread.json").read_text("utf-8"))
     # The code roles of the build on #1c1c1e; the spec itself stays untracked.
@@ -940,7 +995,30 @@ def test_hue_spread_hybrid_diff_is_a_grayed_green_against_plum():
     }
     thresholds = {**tp.load_spec()["thresholds"], **family["thresholds"]}
     problem = tf.Problem(family, thresholds, background="#1c1c1e")
-    assert tf.family_diff(problem, roles, roles["plain"]["color"]) == {
+    diff = tf.family_diff(problem, roles, roles["plain"]["color"])
+
+    def seen(color: str) -> np.ndarray:
+        view = problem.models.apply(np.array([tp.linear_rgb(color)]))
+        return tps.to_oklab(view.reshape(-1, 3))
+
+    def distance(first: str, second: str) -> float:
+        return float(np.linalg.norm(seen(first) - seen(second), axis=1).min())
+
+    pink = math.degrees(tf.anchor(family)["removed"][2])
+    salience = {key: distance(color, "#1c1c1e") for key, color in diff.items()}
+    for added, removed in tf.DIFF_LIGHTNESS:
+        _, chroma, _ = tps.linear_to_lch(np.array([tp.linear_rgb(diff[added])]))[0]
+        assert 0.011 <= chroma <= 0.029, (added, diff[added])
+        _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(diff[removed])]))[0]
+        gap = abs((math.degrees(hue) - pink + 180) % 360 - 180)
+        assert gap <= family["diffSearch"]["hueBand"] + 1, (removed, diff[removed])
+        assert distance(diff[added], diff[removed]) >= thresholds["minCvdDistance"]
+    for side in ("Added", "Removed"):
+        # Rounding to hex may take a few thousandths off the 0.015 step.
+        word, line = salience[f"diff{side}Word"], salience[f"diff{side}"]
+        assert word - line >= 0.01, side
+        assert line - salience[f"diff{side}Dimmed"] >= 0.01, side
+    assert diff == {
         "diffAdded": "#263025",
         "diffRemoved": "#67165c",
         "diffAddedDimmed": "#212c21",
