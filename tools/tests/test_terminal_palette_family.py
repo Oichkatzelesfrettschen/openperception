@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -718,3 +719,35 @@ def test_family_build_tolerance_decides_acceptance(monkeypatch):
         tf.build_at(
             dict(family, buildTolerance=0.01), spec, [0], 1, None, "#000000", 1.0
         )
+
+
+def test_hue_spread_hybrid_takes_the_widest_least_hue_gap():
+    upstream = ROOT / "tokens" / "upstream"
+    hybrid = json.loads((upstream / "hybrid-huespread.json").read_text("utf-8"))
+    sources = [
+        json.loads((upstream / f"{n}.json").read_text("utf-8"))
+        for n in ("dracula", "catppuccin")
+    ]
+    chromatic = ("keyword", "type", "function", "string", "number", "constant")
+    choices = []
+    for role in chromatic:
+        options = {}
+        for family in sources:
+            targets = tf.anchor(family)
+            lch = targets[family["roles"][role]["color"]]
+            hexed = tf.to_hex(tf.clamp_chroma(np.array([lch]))[0])
+            options[hexed] = math.degrees(lch[2]) % 360
+        choices.append(options)
+
+    def least_gap(hues):
+        ring = sorted(hues)
+        return min(
+            (b - a) % 360 for a, b in zip(ring, ring[1:] + ring[:1], strict=True)
+        )
+
+    colors = hybrid["flavors"]["Hybrid"]["colors"]
+    picked = [choices[i][colors[r]] for i, r in enumerate(chromatic)]
+    hues = [list(c.values()) for c in choices]
+    best = max(least_gap(list(c)) for c in itertools.product(*hues))
+    assert least_gap(picked) == pytest.approx(best)
+    assert least_gap(picked) == pytest.approx(43.57, abs=0.01)
