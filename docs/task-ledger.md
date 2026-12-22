@@ -275,3 +275,8 @@ to external URLs.
   and 1.5 percent margins read sweep worsts of 0.0999 and 0.0996, and at 2
   percent, where the 45-degree control is accepted, no 30-degree start meets
   the floors.
+- [x] T145 Find an added diff partner for the Dracula mauve other than green
+  that meets every floor (`docs/terminal-palette-families.md`, "An added
+  partner for the mauve band (T145)"). Of the hues other than green, ultramarine
+  alone keeps every band at salience 0.2 or more; the added bands take #0e1781, #19117b and #04148e with
+  the mauve pinned, at a measured cost in comment contrast and grayscale.

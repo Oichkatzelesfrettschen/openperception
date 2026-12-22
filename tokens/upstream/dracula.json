@@ -71,6 +71,13 @@
     "objective": "salient",
     "minChroma": 0.04,
     "hueBand": 30.0,
+    "addedHue": 265.0,
+    "addedBand": 7.5,
+    "removedFixed": {
+      "diffRemoved": "#540e40",
+      "diffRemovedDimmed": "#4b0b3d",
+      "diffRemovedWord": "#4e0e50"
+    },
     "darkSide": "removed",
     "levels": {
       "diffAdded": {"lightness": 0.271, "offset": 0.09},
@@ -78,7 +85,7 @@
       "diffAddedWord": {"lightness": 0.29, "offset": 0.07}
     }
   },
-  "diffNotes": "Added keeps Dracula green and removed Dracula pink, each inside the 30-degree band of the code roles before rounding to hex. The salient objective takes the pair farthest from the terminal background in Oklab over every vision model, at least 0.04 chroma, with word, line and dimmed levels stepping down in salience; the least-chroma removed band (#1a0a20, Oklab L 0.18) read as hard to see on black (owner, 2026-12-21). Green and pink lie on one protan and deutan confusion line, so each pair still separates by lightness; darkSide and levels serve the anchored objective.",
+  "diffNotes": "Removed keeps the mauve bands the joint salient search placed in Dracula pink's 30-degree band (#540e40, #4b0b3d, #4e0e50), pinned by removedFixed. Added takes ultramarine, Oklab hue 265 within 7.5 degrees (addedHue, addedBand), in place of green: green and mauve sit about 160 degrees apart and read as off together (owner, 2026-12-22). Against the pinned mauve only green and ultramarine keep every band at salience 0.2 or more; teal, cyan and azure fall under the CVD floor in protan and deutan simulation, gold in tritan, and rust and navy stay near black. The salient objective takes the background farthest from the terminal in Oklab over every vision model, at least 0.04 chroma, with word, line and dimmed levels stepping down in salience. Ultramarine and mauve share a gray level, so an achromat tells them apart by the + and - markers alone; darkSide and levels serve the anchored objective.",
   "claudeStatus": {
     "success": 2,
     "error": 1,

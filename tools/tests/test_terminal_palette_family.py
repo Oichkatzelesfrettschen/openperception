@@ -296,18 +296,28 @@ def test_dracula_diff_matches_its_family_search():
     )
 
 
-def test_dracula_diff_keeps_green_and_pink_inside_the_band():
+def _green_pink(family: dict) -> dict:
+    """The Dracula family with its own green and pink diff anchors searched
+    jointly: no added hue override and no pinned removed bands."""
+    family = json.loads(json.dumps(family))
+    for key in ("addedHue", "addedBand", "removedFixed"):
+        family["diffSearch"].pop(key)
+    return family
+
+
+def test_dracula_diff_keeps_its_hues_inside_their_bands():
     import terminal_palette_search as tps
 
-    family, spec, problem = _dracula_problem()
-    band = family["diffSearch"]["hueBand"]
+    family, spec, _ = _dracula_problem()
+    rule = family["diffSearch"]
     for key, color in spec["diff"].items():
-        anchor_name = family["diff"]["added" if "Added" in key else "removed"]
-        anchor_hue = math.degrees(problem.targets[anchor_name][2])
+        if "Removed" in key:
+            assert color == rule["removedFixed"][key]
+            continue
         _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(color)]))[0]
-        # The removed line color settles on the band edge, and rounding to
-        # hex moves a dark background's hue by under one degree.
-        assert abs((math.degrees(hue) - anchor_hue + 180) % 360 - 180) <= band + 1
+        # Rounding to hex moves a dark background's hue by under one degree.
+        gap = abs((math.degrees(hue) - rule["addedHue"] + 180) % 360 - 180)
+        assert gap <= rule["addedBand"] + 1, (key, color)
 
 
 def _lightness(color: str) -> float:
@@ -316,6 +326,7 @@ def _lightness(color: str) -> float:
 
 def test_anchored_diff_darkens_the_recorded_side_by_its_offset():
     family, spec, _ = _dracula_problem()
+    family = _green_pink(family)
     levels = family["diffSearch"]["levels"]
     diff = tf.search_anchored_diff(
         tf.Problem(family, spec["thresholds"]), spec["codeRoles"], spec["foreground"]
@@ -340,7 +351,7 @@ def test_dracula_spec_diff_is_the_salient_pair_off_black():
 @pytest.mark.parametrize("dark", ["added", "removed"])
 def test_anchored_diff_darkens_the_named_side(monkeypatch, dark):
     family, spec, _ = _dracula_problem()
-    family = json.loads(json.dumps(family))
+    family = _green_pink(family)
     family["diffSearch"]["darkSide"] = dark
     calls = []
     # Empty grids stop the search at its first level, after both sides ran.
@@ -358,7 +369,7 @@ def test_anchored_diff_darkens_the_named_side(monkeypatch, dark):
 
 def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
     family, spec, _ = _dracula_problem()
-    family = dict(family, diff={"added": "green", "removed": "red"})
+    family = dict(_green_pink(family), diff={"added": "green", "removed": "red"})
     rule = json.loads(json.dumps(family["diffSearch"]))
     for level in rule["levels"].values():
         level["offset"] = 0.0
@@ -370,7 +381,7 @@ def test_anchored_diff_rejects_green_and_red_at_equal_lightness():
 
 def test_anchored_diff_refuses_overlapping_bands():
     family, spec, _ = _dracula_problem()
-    family = json.loads(json.dumps(family))
+    family = _green_pink(family)
     # Green and pink anchors sit 161.2 degrees apart; 85-degree bands overlap.
     family["diffSearch"]["hueBand"] = 85.0
     problem = tf.Problem(family, spec["thresholds"])
@@ -505,6 +516,39 @@ def test_harmony_figures_read_the_emitted_hex():
     # Escaped bars keep the header, the delimiter and each row at one cell count.
     widths = {len(re.split(r"(?<!\\)\|", line)) for line in table.splitlines()}
     assert widths == {11}
+    assert set(f["diffHarmony"]) == {"line", "dimmed", "word"}
+
+
+# Eqs. (3) to (9) by hand for L*, C*, h of (79.2, 61.4, 88) and (35.8, 33.5, 266):
+# HC -0.488750, HL 0.301747, yellow HSY 0.062657, blue HSY 0.086571.
+OU_LUO_YELLOW_BLUE = -0.037775
+
+
+def test_ou_luo_harmony_of_two_neutral_grays():
+    import terminal_palette_harmony as th
+
+    # Two L* 50 grays: HC 0.53 tanh(0.8) + 0.04, HL from Lsum 100 and dL 0,
+    # and a hue term scaled by EC = 0.5 + 0.5 tanh(-2) at chroma 0, hue 0.
+    assert th.ou_luo_lch((50, 0, 0), (50, 0, 0)) == pytest.approx(0.251426, abs=1e-6)
+    blue, purple = (35.8, 33.5, 266), (35.7, 43.8, 327)
+    assert th.ou_luo_lch(blue, purple) == pytest.approx(th.ou_luo_lch(purple, blue))
+    # Equal hue harmonizes more than a near-complementary hue at equal L, C.
+    same = th.ou_luo_lch((40, 30, 266), (60, 30, 266))
+    apart = th.ou_luo_lch((40, 30, 266), (60, 30, 86))
+    assert same > apart
+    assert th.ou_luo("#540e40", "#0e1781") == pytest.approx(
+        th.ou_luo("#0e1781", "#540e40")
+    )
+    # The yellow effect: a light yellow harmonizes and a dark one does not,
+    # against the same partner (Eq. 8 peaks at hue 90, scaled by L*).
+    partner = (57.6, 24.5, 265)
+    light = th.ou_luo_lch((79.2, 61.4, 88), partner)
+    dark = th.ou_luo_lch((34.0, 61.4, 88), partner)
+    assert light - dark > 0.5
+    # A hand evaluation of Eqs. (3) to (9) for a vivid yellow and a vivid blue.
+    assert th.ou_luo_lch((79.2, 61.4, 88), (35.8, 33.5, 266)) == pytest.approx(
+        OU_LUO_YELLOW_BLUE, abs=1e-6
+    )
 
 
 def test_stronger_diff_level_clears_the_level_below_it():
@@ -620,9 +664,10 @@ def _salience(problem, hex_color):
     )
 
 
-def test_salient_diff_keeps_the_dimmed_level_off_black():
+@pytest.mark.parametrize("pinned", [False, True])
+def test_salient_diff_keeps_the_dimmed_level_off_black(pinned):
     family, spec, _ = _dracula_problem()
-    problem = tf.Problem(family, spec["thresholds"])
+    problem = tf.Problem(family if pinned else _green_pink(family), spec["thresholds"])
     diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
     salience = {k: _salience(problem, v) for k, v in diff.items()}
     # Capping both bands of a level under the weaker band of the level above
@@ -639,7 +684,7 @@ def test_salient_diff_keeps_the_dimmed_level_off_black():
 @pytest.mark.parametrize("empty", ["added", "removed"])
 def test_salient_diff_refuses_an_empty_side(monkeypatch, empty):
     family, spec, _ = _dracula_problem()
-    problem = tf.Problem(family, spec["thresholds"])
+    problem = tf.Problem(_green_pink(family), spec["thresholds"])
     models = problem.models.apply(np.zeros((1, 3))).shape[0]
     one = (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1))
     none = (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0))
@@ -648,6 +693,98 @@ def test_salient_diff_refuses_an_empty_side(monkeypatch, empty):
     sides = iter([none, one] if empty == "added" else [one, none])
     monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
     with pytest.raises(ValueError, match="no diff pair meets the floors"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_pinned_removed_diff_keeps_the_pinned_bands():
+    import terminal_palette_search as tps
+
+    family, spec, _ = _dracula_problem()
+    pins = family["diffSearch"]["removedFixed"]
+    problem = tf.Problem(family, spec["thresholds"])
+    diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    rule = family["diffSearch"]
+    # Before removedFixed the joint search with a blue added anchor moved the
+    # removed line band out of mauve to a brown, #491f22.
+    assert {k: v for k, v in diff.items() if "Removed" in k} == {
+        k: v.lower() for k, v in pins.items()
+    }
+    floor = problem.t["minCvdDistance"]
+    for added, removed in tf.DIFF_LIGHTNESS:
+        _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(diff[added])]))[0]
+        gap = abs((math.degrees(hue) - rule["addedHue"] + 180) % 360 - 180)
+        assert gap <= rule["addedBand"] + 1, (added, diff[added])
+        seen = problem.models.apply(
+            np.array([tp.linear_rgb(diff[added]), tp.linear_rgb(diff[removed])])
+        )
+        lab = tps.to_oklab(seen.reshape(-1, 3)).reshape(seen.shape)
+        assert np.linalg.norm(lab[:, 0] - lab[:, 1], axis=1).min() >= floor, added
+
+
+@pytest.mark.parametrize(
+    ("key", "color", "reason"),
+    [
+        ("diffRemoved", "#a0a0a0", "misses the diff contrast floors"),
+        ("diffRemovedDimmed", "#540e40", "less than"),
+    ],
+)
+def test_pinned_removed_diff_refuses_a_pin_off_its_floors(key, color, reason):
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    # A light gray drops the plain text under 4.5:1; a dimmed pin equal to the
+    # line pin leaves no salience step between them.
+    family["diffSearch"]["removedFixed"][key] = color
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match=reason):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_pinned_removed_diff_names_every_removed_level():
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    del family["diffSearch"]["removedFixed"]["diffRemovedWord"]
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="it must name"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_anchored_diff_searches_the_added_side_in_the_added_band(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    rule = family["diffSearch"]
+    del rule["removedFixed"]
+    problem = tf.Problem(family, spec["thresholds"])
+    bands = {}
+    grid = tf._diff_grid
+
+    def spy(problem, role_y, fg_y, lightness, hue_deg, band, min_chroma):
+        bands.setdefault(round(hue_deg % 360, 1), set()).add(band)
+        return grid(problem, role_y, fg_y, lightness, hue_deg, band, min_chroma)
+
+    monkeypatch.setattr(tf, "_diff_grid", spy)
+    tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
+    # The added anchor searches addedBand; the removed anchor keeps hueBand.
+    assert bands.pop(rule["addedHue"]) == {rule["addedBand"]}
+    assert set().union(*bands.values()) == {rule["hueBand"]}
+
+
+def test_diff_anchors_reach_with_the_added_band():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    # Ultramarine 265 and Dracula pink sit 81.8 degrees apart: bands of 45 and
+    # 7.5 reach 52.5 and stay disjoint; 45 and 40 reach 85 and overlap.
+    assert tf._diff_anchors(problem, 45.0, 7.5)[0] == pytest.approx(265.0)
+    with pytest.raises(ValueError, match="bands reach 85"):
+        tf._diff_anchors(problem, 45.0, 40.0)
+
+
+def test_pinned_removed_diff_refuses_an_empty_added_side(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    models = problem.models.apply(np.zeros((1, 3))).shape[0]
+    none = (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0))
+    monkeypatch.setattr(tf, "_salient_side", lambda *a: none)
+    with pytest.raises(ValueError, match="no added band meets the floors"):
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
