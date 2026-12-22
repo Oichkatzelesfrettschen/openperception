@@ -519,6 +519,11 @@ def test_harmony_figures_read_the_emitted_hex():
     assert set(f["diffHarmony"]) == {"line", "dimmed", "word"}
 
 
+# Eqs. (3) to (9) by hand for L*, C*, h of (79.2, 61.4, 88) and (35.8, 33.5, 266):
+# HC -0.488750, HL 0.301747, yellow HSY 0.062657, blue HSY 0.086571.
+OU_LUO_YELLOW_BLUE = -0.037775
+
+
 def test_ou_luo_harmony_of_two_neutral_grays():
     import terminal_palette_harmony as th
 
@@ -533,6 +538,16 @@ def test_ou_luo_harmony_of_two_neutral_grays():
     assert same > apart
     assert th.ou_luo("#540e40", "#0e1781") == pytest.approx(
         th.ou_luo("#0e1781", "#540e40")
+    )
+    # The yellow effect: a light yellow harmonizes and a dark one does not,
+    # against the same partner (Eq. 8 peaks at hue 90, scaled by L*).
+    partner = (57.6, 24.5, 265)
+    light = th.ou_luo_lch((79.2, 61.4, 88), partner)
+    dark = th.ou_luo_lch((34.0, 61.4, 88), partner)
+    assert light - dark > 0.5
+    # A hand evaluation of Eqs. (3) to (9) for a vivid yellow and a vivid blue.
+    assert th.ou_luo_lch((79.2, 61.4, 88), (35.8, 33.5, 266)) == pytest.approx(
+        OU_LUO_YELLOW_BLUE, abs=1e-6
     )
 
 
@@ -688,16 +703,50 @@ def test_pinned_removed_diff_keeps_the_pinned_bands():
     pins = family["diffSearch"]["removedFixed"]
     problem = tf.Problem(family, spec["thresholds"])
     diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    rule = family["diffSearch"]
     # Before removedFixed the joint search with a blue added anchor moved the
     # removed line band out of mauve to a brown, #491f22.
-    assert {k: v for k, v in diff.items() if "Removed" in k} == pins
-    floor = problem.t["minCvdDistance"] * problem.sep_margin
+    assert {k: v for k, v in diff.items() if "Removed" in k} == {
+        k: v.lower() for k, v in pins.items()
+    }
+    floor = problem.t["minCvdDistance"]
     for added, removed in tf.DIFF_LIGHTNESS:
+        _, _, hue = tps.linear_to_lch(np.array([tp.linear_rgb(diff[added])]))[0]
+        gap = abs((math.degrees(hue) - rule["addedHue"] + 180) % 360 - 180)
+        assert gap <= rule["addedBand"] + 1, (added, diff[added])
         seen = problem.models.apply(
             np.array([tp.linear_rgb(diff[added]), tp.linear_rgb(diff[removed])])
         )
         lab = tps.to_oklab(seen.reshape(-1, 3)).reshape(seen.shape)
         assert np.linalg.norm(lab[:, 0] - lab[:, 1], axis=1).min() >= floor, added
+
+
+@pytest.mark.parametrize(
+    ("key", "color", "reason"),
+    [
+        ("diffRemoved", "#a0a0a0", "misses the diff contrast floors"),
+        ("diffRemovedDimmed", "#540e40", "less than"),
+    ],
+)
+def test_pinned_removed_diff_refuses_a_pin_off_its_floors(key, color, reason):
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    # A light gray drops the plain text under 4.5:1; a dimmed pin equal to the
+    # line pin leaves no salience step between them.
+    family["diffSearch"]["removedFixed"][key] = color
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match=reason):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
+def test_diff_anchors_reach_with_the_added_band():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    # Ultramarine 265 and Dracula pink sit 81.8 degrees apart: bands of 45 and
+    # 7.5 reach 52.5 and stay disjoint; 45 and 40 reach 85 and overlap.
+    assert tf._diff_anchors(problem, 45.0, 7.5)[0] == pytest.approx(265.0)
+    with pytest.raises(ValueError, match="bands reach 85"):
+        tf._diff_anchors(problem, 45.0, 40.0)
 
 
 def test_pinned_removed_diff_refuses_an_empty_added_side(monkeypatch):

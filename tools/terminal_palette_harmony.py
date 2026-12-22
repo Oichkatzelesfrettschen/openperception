@@ -11,8 +11,8 @@ WHAT: For each spec: the background's Oklab lightness; the lowest WCAG contrast
      and that gap as a fraction of an even split (1.0 is evenly spaced); and
      for each diff background its signed Oklab lightness step from the terminal
      background and its WCAG contrast against it; and for each diff level the
-     Ou and Luo two-color harmony CH of its added and removed pair. Every figure
-     derives from the emitted hex values.
+     Ou and Luo two-color harmony CH of its added and removed pair (JSON
+     output only). Every figure derives from the emitted hex values.
 HOW: python3 tools/terminal_palette_harmony.py --spec a.json b.json [--markdown]
 """
 

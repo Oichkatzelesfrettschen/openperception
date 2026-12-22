@@ -662,7 +662,8 @@ def search_anchored_diff(
     dark = rule["darkSide"]
     if dark not in ("added", "removed"):
         raise ValueError(f"darkSide {dark!r} is neither added nor removed")
-    hue_added, hue_removed = _diff_anchors(problem, band)
+    added_band = float(rule.get("addedBand", band))
+    hue_added, hue_removed = _diff_anchors(problem, band, added_band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * problem.sep_margin
@@ -677,7 +678,7 @@ def search_anchored_diff(
         reason = "no background meets the contrast floors"
         for l_added, l_removed in pair_placements(*pair, problem.bg_lightness, step):
             side_a = _diff_grid(
-                problem, role_y, fg_y, l_added, hue_added, band, min_chroma
+                problem, role_y, fg_y, l_added, hue_added, added_band, min_chroma
             )
             side_r = _diff_grid(
                 problem, role_y, fg_y, l_removed, hue_removed, band, min_chroma
@@ -727,22 +728,42 @@ def _salient_added(
     fixed: dict[str, str],
     side: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
     floor: float,
+    text: tuple[dict[str, float], float],
 ) -> dict:
     """Added bands against removed bands the family pins as hex.
 
-    Each added level keeps the CVD floor from the pinned removed band of its
-    level, and the added salience steps down by DIFF_SALIENCE_GAP from word to
-    line to dimmed; the search maximizes the dimmed, then the line, then the
-    word salience. The pinned bands keep their own steps."""
+    Each pinned band must keep the text floors, and the pinned salience must
+    step down by DIFF_SALIENCE_GAP from word to line to dimmed. Each added
+    level keeps the CVD floor from the pinned removed band of its level, and
+    the added salience steps down the same way; the search maximizes the
+    dimmed, then the line, then the word salience."""
     lin, lab, sal, gap = side
     value = sal - DIFF_TIE_WEIGHT * gap
     step = DIFF_SALIENCE_GAP
-    clear = {}
+    background = tps.to_oklab(
+        problem.models.apply(np.array([tp.linear_rgb(problem.background)])).reshape(
+            -1, 3
+        )
+    )
+    clear, pin_salience = {}, {}
     for added, removed in DIFF_LIGHTNESS:
-        seen = problem.models.apply(np.array([tp.linear_rgb(fixed[removed])]))
-        pinned = tps.to_oklab(seen.reshape(-1, 3))
+        pin_lin = np.array([tp.linear_rgb(fixed[removed])])
+        if not _keeps_text_floors(problem, *text, pin_lin @ tps.LUMA)[0]:
+            raise ValueError(
+                f"pinned {removed} {fixed[removed]} misses the diff contrast floors"
+            )
+        pinned = tps.to_oklab(problem.models.apply(pin_lin).reshape(-1, 3))
+        pin_salience[removed] = float(np.linalg.norm(pinned - background, axis=1).min())
         sep = np.linalg.norm(lab - pinned[:, None, :], axis=2).min(axis=0)
         clear[added] = sep >= floor
+    for upper, lower in (
+        ("diffRemovedWord", "diffRemoved"),
+        ("diffRemoved", "diffRemovedDimmed"),
+    ):
+        if pin_salience[upper] < pin_salience[lower] + step:
+            raise ValueError(
+                f"pinned {lower} stands less than {step} below {upper} in salience"
+            )
     word = clear["diffAddedWord"]
     top_word = sal[word].max() if word.any() else -np.inf
     line = clear["diffAdded"] & (sal + step <= top_word)
@@ -765,8 +786,11 @@ def _salient_added(
     return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
-def _diff_anchors(problem: Problem, band: float) -> tuple[float, float]:
-    """The added and removed anchor hues in degrees; their bands must be disjoint."""
+def _diff_anchors(
+    problem: Problem, band: float, added_band: float | None = None
+) -> tuple[float, float]:
+    """The added and removed anchor hues in degrees; the added band (added_band,
+    or band) and the removed band must be disjoint."""
     targets = problem.targets
     rule = problem.family.get("diffSearch", {})
     # addedHue, an Oklab hue in degrees, replaces the added code role's hue,
@@ -779,11 +803,28 @@ def _diff_anchors(problem: Problem, band: float) -> tuple[float, float]:
     # Disjoint bands keep added and removed from trading places, the role the
     # warm and cool halves play in search_diff.
     apart = abs((hue_added - hue_removed + 180) % 360 - 180)
-    if apart <= 2 * band:
+    reach = band + (band if added_band is None else added_band)
+    if apart <= reach:
         raise ValueError(
-            f"diff hue bands overlap: anchors {apart:.1f} degrees apart, band {band}"
+            f"diff hue bands overlap: anchors {apart:.1f} degrees apart, "
+            f"bands reach {reach}"
         )
     return hue_added, hue_removed
+
+
+def _keeps_text_floors(
+    problem: Problem, role_y: dict[str, float], fg_y: float, y: np.ndarray
+) -> np.ndarray:
+    """Which backgrounds of luminance y keep the foreground and every code role
+    at their diff contrast floors, with the build's contrast margin."""
+    t = problem.t
+    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * problem.contrast_margin
+    for name, ry in role_y.items():
+        floor = (
+            t["minDiffDimContrast"] if name in problem.dim else t["minDiffTextContrast"]
+        )
+        ok &= tps.contrast(y, ry) >= floor * problem.contrast_margin
+    return ok
 
 
 def _salient_side(
@@ -800,7 +841,6 @@ def _salient_side(
 
     Salience is the least Oklab distance from the terminal background over the
     vision models, each model seeing the background too."""
-    t = problem.t
     rows = []
     for lightness in np.arange(low, 0.7, 0.01):
         for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
@@ -813,13 +853,7 @@ def _salient_side(
             ]
     grid = np.array(rows).reshape(-1, 4)
     lin = np.clip(tps.lch_to_linear(grid[:, :3]), 0, 1)
-    y = lin @ tps.LUMA
-    ok = tps.contrast(y, fg_y) >= t["minDiffTextContrast"] * problem.contrast_margin
-    for name, ry in role_y.items():
-        floor = (
-            t["minDiffDimContrast"] if name in problem.dim else t["minDiffTextContrast"]
-        )
-        ok &= tps.contrast(y, ry) >= floor * problem.contrast_margin
+    ok = _keeps_text_floors(problem, role_y, fg_y, lin @ tps.LUMA)
     lin, gap = lin[ok], grid[ok, 3]
     sims = problem.models.apply(lin)
     lab = tps.to_oklab(sims.reshape(-1, 3)).reshape(sims.shape)
@@ -867,23 +901,22 @@ def search_salient_diff(
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
     min_chroma = float(rule.get("minChroma", 0.005))
-    hue_added, hue_removed = _diff_anchors(problem, band)
+    added_band = float(rule.get("addedBand", band))
+    hue_added, hue_removed = _diff_anchors(problem, band, added_band)
     role_y = {n: tp.relative_luminance(r["color"]) for n, r in roles.items()}
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * problem.sep_margin
     low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
     lin_a, lab_a, sal_a, gap_a = _salient_side(
-        problem,
-        role_y,
-        fg_y,
-        hue_added,
-        float(rule.get("addedBand", band)),
-        min_chroma,
-        low,
+        problem, role_y, fg_y, hue_added, added_band, min_chroma, low
     )
     if "removedFixed" in rule:
         return _salient_added(
-            problem, rule["removedFixed"], (lin_a, lab_a, sal_a, gap_a), floor
+            problem,
+            rule["removedFixed"],
+            (lin_a, lab_a, sal_a, gap_a),
+            floor,
+            (role_y, fg_y),
         )
     lin_r, lab_r, sal_r, gap_r = _salient_side(
         problem, role_y, fg_y, hue_removed, band, min_chroma, low
