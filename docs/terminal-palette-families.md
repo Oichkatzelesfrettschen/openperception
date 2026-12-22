@@ -245,19 +245,25 @@ pink (#ff79c6):
 
 | Added side | Removed anchor | Line pair | Added band to terminal | Band to band, line and word |
 |---|---|---|---|---|
-| green, chroma 0.08 to 0.09 | red | #103a08, #61154d | 1.32:1 | 1.06:1, 1.02:1 |
+| green, chroma 0.08 to 0.09 | red | #103a08, #61154d | 1.32:1 | 1.06:1, 1.06:1 |
 | green-gray, 0.025 to 0.04 | pink | #263725, #671460 | 1.34:1 | 1.11:1, 1.02:1 |
 | grayer green, 0.015 to 0.025 | pink | #263025, #67165c | 1.24:1 | 1.21:1, 1.11:1 |
 | neutral gray, level step 0.008 | pink | #2b2b2b, #631b61 | 1.20:1 | 1.25:1, 1.20:1 |
 
 Every row passes all 176 checks. Level steps of 0.015, 0.0125, 0.010 and 0.008
 were tried. With the red anchor, green-gray fails at 0.015 and 0.0125 and
-passes at 0.010, and the two grayer sides fail at all four: protan and deutan vision keep the blue in the
-removed band, and the pink anchor admits more of it. With the pink
-anchor, neutral gray passes at 0.008 alone. The family file takes the grayer green (owner pick,
-2026-12-22): line #263025 and #67165c, word #2b362a and #651367, dimmed
-#212c21 and #670f54. The least diff separation in the sweep is 0.0937 over
-the Machado, Brettel and Viénot models. The cost is a fainter added band.
+passes at 0.010, and the two grayer sides fail at all four. With the pink
+anchor, neutral gray passes at 0.008 alone. For the grayer green, the best
+separation of any pair whose added band has salience 0.05 or more is 0.0987
+with the red anchor, where Machado protan at 0.8 and 0.9 and the deutan models
+bind, and 0.1199 with pink, against a target of 0.0927 that all three stepped
+levels must meet. hypothesis: the pink anchor helps because protan and deutan
+vision keep the blue in the removed band.
+
+The family file takes the grayer green (owner pick, 2026-12-22): line #263025
+and #67165c, word #2b362a and #651367, dimmed #212c21 and #670f54. The least
+diff separation in the sweep is 0.0937 over the Machado, Brettel and Viénot
+models. The cost is a fainter added band.
 
 ### The 30-degree Catppuccin (T141)
 

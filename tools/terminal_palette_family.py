@@ -938,7 +938,7 @@ def search_salient_diff(
     if "addedChroma" in rule and not len(sal_a):
         raise ValueError(
             f"no added band in addedChroma {rule['addedChroma']} meets the "
-            "diff contrast floors"
+            "diff contrast floors inside the sRGB gamut"
         )
     if "removedFixed" in rule:
         return _salient_added(

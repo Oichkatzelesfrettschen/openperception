@@ -92,7 +92,7 @@
       0.025
     ]
   },
-  "diffNotes": "Added takes a grayed green, Oklab hue 145 within 15 degrees at chroma 0.015 to 0.025 (addedHue, addedBand, addedChroma), since green and mauve clash in normal vision (owner, 2026-12-22). Removed anchors on Dracula pink (#ff79c6) in place of Catppuccin red (#ed8696): a grayed partner keeps the separation floor in protan and deutan simulation only when the removed band carries more blue.",
+  "diffNotes": "Added takes a grayed green, Oklab hue 145 within 15 degrees at chroma 0.015 to 0.025 (addedHue, addedBand, addedChroma), since green and mauve clash in normal vision (owner, 2026-12-22). Removed anchors on Dracula pink (#ff79c6) in place of Catppuccin red (#ed8696): with the red anchor the search finds no three stepped levels at this chroma, and protan and deutan models bind.",
   "claudeStatus": {
     "success": 2,
     "error": 1,
