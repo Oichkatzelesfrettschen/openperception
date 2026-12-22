@@ -268,7 +268,10 @@ to external URLs.
   unprobed conjectures (`docs/terminal-palette-families.md`, "Open items").
 - [ ] T143 Bring the adopted palette under the achromat-style floor, or adopt
   the soft revision, which passes it.
-- [ ] T144 Find whether a 30-degree Catppuccin passes the severity sweep: a
+- [x] T144 Find whether a 30-degree Catppuccin passes the severity sweep: a
   solve over all twenty sweep severities, warm-started from the 30-degree
   palette (`docs/terminal-palette-families.md`, "The 30-degree Catppuccin
-  (T141)").
+  (T141)"). Not found near that palette: the 30-degree solves accepted at 1
+  and 1.5 percent margins read sweep worsts of 0.0999 and 0.0996, and at 2
+  percent, where the 45-degree control is accepted, no 30-degree start meets
+  the floors.

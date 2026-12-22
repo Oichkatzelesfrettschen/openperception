@@ -58,7 +58,7 @@
   },
   "diff": {
     "added": "green",
-    "removed": "red"
+    "removed": "mauve"
   },
   "thresholds": {
     "minAchromatDistance": 0.05
@@ -266,5 +266,10 @@
   },
   "outputName": "Catppuccin Daltonized OLED",
   "outputDescription": "Catppuccin syntax roles, merged over the Frappé, Macchiato and Mocha flavors, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background: separation under protan, deutan and tritan simulation at every modeled severity, WCAG 2 contrast for normal and simulated vision, a glare cap, and lightness separation between roles that share a font style.",
-  "outputProvenance": "tools/terminal_palette_family.py build --family tokens/upstream/catppuccin.json; anchor merge, seed and distance under \"anchor\"."
+  "outputProvenance": "tools/terminal_palette_family.py build --family tokens/upstream/catppuccin.json; anchor merge, seed and distance under \"anchor\".",
+  "diffSearch": {
+    "objective": "salient",
+    "hueBand": 30.0,
+    "minChroma": 0.04
+  }
 }

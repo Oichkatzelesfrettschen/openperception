@@ -1,0 +1,95 @@
+{
+  "family": "Dracula+Catppuccin hue-spread hybrid",
+  "description": "Each code role takes its color from Dracula or Catppuccin: of the 64 per-role choices for the six chromatic roles, the one with the widest least hue gap in Oklch (43.6 degrees).",
+  "sources": [
+    {
+      "family": "Dracula"
+    },
+    {
+      "family": "Catppuccin"
+    }
+  ],
+  "roles": {
+    "keyword": {
+      "bold": true,
+      "color": "keyword"
+    },
+    "type": {
+      "italic": true,
+      "color": "type"
+    },
+    "function": {
+      "color": "function"
+    },
+    "string": {
+      "color": "string"
+    },
+    "number": {
+      "color": "number"
+    },
+    "constant": {
+      "italic": true,
+      "color": "constant"
+    },
+    "comment": {
+      "italic": true,
+      "color": "comment"
+    },
+    "plain": {
+      "color": "plain"
+    }
+  },
+  "ansi": {
+    "1": "red",
+    "2": "string",
+    "3": "number",
+    "4": "function",
+    "5": "keyword",
+    "6": "type"
+  },
+  "diff": {
+    "added": "added",
+    "removed": "removed"
+  },
+  "thresholds": {
+    "minAchromatDistance": 0.05,
+    "minTextContrast": 6.5,
+    "minCvdDistance": 0.09
+  },
+  "dimRoles": [
+    "comment"
+  ],
+  "buildTolerance": 0.002,
+  "flavors": {
+    "Hybrid": {
+      "dark": true,
+      "colors": {
+        "keyword": "#c9a1f1",
+        "type": "#8be9fd",
+        "function": "#8aaef4",
+        "string": "#a6da95",
+        "number": "#ffb86c",
+        "constant": "#ed8696",
+        "comment": "#6272a4",
+        "plain": "#cad3f5",
+        "red": "#ff5555",
+        "added": "#a6da95",
+        "removed": "#ed8696"
+      }
+    }
+  },
+  "outputName": "Dracula+Catppuccin Hue-Spread Hybrid Daltonized",
+  "outputDescription": "Code roles taken per role from Dracula or Catppuccin for the widest least hue gap, moved the least distance that meets the OpenPerception terminal floors on a pure-black OLED background.",
+  "outputProvenance": "tokens/upstream/hybrid-huespread.json, then tools/terminal_palette_family.py build --background #1c1c1e; anchor merge, identity level and distance under \"anchor\".",
+  "diffSearch": {
+    "objective": "salient",
+    "hueBand": 30,
+    "minChroma": 0.04
+  },
+  "claudeStatus": {
+    "success": 2,
+    "error": 1,
+    "warning": 3,
+    "rate_limit_fill": 2
+  }
+}

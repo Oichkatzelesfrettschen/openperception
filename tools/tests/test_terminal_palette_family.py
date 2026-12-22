@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -607,18 +608,44 @@ def test_salient_diff_lifts_every_band_off_the_terminal(tmp_path):
     assert min(lightness(v) for v in diff.values()) >= floor - 0.005, diff
 
 
-def test_salient_diff_refuses_an_empty_side(monkeypatch):
+def _salience(problem, hex_color):
+    import terminal_palette_search as tps
+
+    seen = problem.models.apply(np.array([tp.linear_rgb(hex_color)])).reshape(-1, 3)
+    bg = problem.models.apply(np.array([tp.linear_rgb(problem.background)]))
+    return float(
+        np.linalg.norm(
+            tps.to_oklab(seen) - tps.to_oklab(bg.reshape(-1, 3)), axis=1
+        ).min()
+    )
+
+
+def test_salient_diff_keeps_the_dimmed_level_off_black():
+    family, spec, _ = _dracula_problem()
+    problem = tf.Problem(family, spec["thresholds"])
+    diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    salience = {k: _salience(problem, v) for k, v in diff.items()}
+    # Capping both bands of a level under the weaker band of the level above
+    # left dimmed added at #010d01, salience 0.141, on black.
+    assert min(salience.values()) >= 0.2, diff
+    for side in ("Added", "Removed"):
+        word, line, dimmed = (
+            salience[f"diff{side}{level}"] for level in ("Word", "", "Dimmed")
+        )
+        assert word >= line + tf.DIFF_SALIENCE_GAP - 1e-3, diff
+        assert line >= dimmed + tf.DIFF_SALIENCE_GAP - 1e-3, diff
+
+
+@pytest.mark.parametrize("empty", ["added", "removed"])
+def test_salient_diff_refuses_an_empty_side(monkeypatch, empty):
     family, spec, _ = _dracula_problem()
     problem = tf.Problem(family, spec["thresholds"])
     models = problem.models.apply(np.zeros((1, 3))).shape[0]
-    # Added keeps one candidate and removed none, which reached np.argmax on
-    # an empty sequence before the guard.
-    sides = iter(
-        [
-            (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1)),
-            (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0)),
-        ]
-    )
+    one = (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1))
+    none = (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0))
+    # An empty removed side reached np.argmax on an empty sequence, and an
+    # empty added side np.concatenate of no blocks, before the guard.
+    sides = iter([none, one] if empty == "added" else [one, none])
     monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
     with pytest.raises(ValueError, match="no diff pair meets the floors"):
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
@@ -690,3 +717,35 @@ def test_family_build_tolerance_decides_acceptance(monkeypatch):
         tf.build_at(
             dict(family, buildTolerance=0.01), spec, [0], 1, None, "#000000", 1.0
         )
+
+
+def test_hue_spread_hybrid_takes_the_widest_least_hue_gap():
+    upstream = ROOT / "tokens" / "upstream"
+    hybrid = json.loads((upstream / "hybrid-huespread.json").read_text("utf-8"))
+    sources = [
+        json.loads((upstream / f"{n}.json").read_text("utf-8"))
+        for n in ("dracula", "catppuccin")
+    ]
+    chromatic = ("keyword", "type", "function", "string", "number", "constant")
+    choices = []
+    for role in chromatic:
+        options = {}
+        for family in sources:
+            targets = tf.anchor(family)
+            lch = targets[family["roles"][role]["color"]]
+            hexed = tf.to_hex(tf.clamp_chroma(np.array([lch]))[0])
+            options[hexed] = math.degrees(lch[2]) % 360
+        choices.append(options)
+
+    def least_gap(hues):
+        ring = sorted(hues)
+        return min(
+            (b - a) % 360 for a, b in zip(ring, ring[1:] + ring[:1], strict=True)
+        )
+
+    colors = hybrid["flavors"]["Hybrid"]["colors"]
+    picked = [choices[i][colors[r]] for i, r in enumerate(chromatic)]
+    hues = [list(c.values()) for c in choices]
+    best = max(least_gap(list(c)) for c in itertools.product(*hues))
+    assert least_gap(picked) == pytest.approx(best)
+    assert least_gap(picked) == pytest.approx(43.57, abs=0.01)
