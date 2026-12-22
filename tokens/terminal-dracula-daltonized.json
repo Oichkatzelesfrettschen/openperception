@@ -61,11 +61,11 @@
     "decorator": 8
   },
   "diff": {
-    "diffAdded": "#082404",
+    "diffAdded": "#0e1781",
     "diffRemoved": "#540e40",
-    "diffAddedDimmed": "#061f03",
+    "diffAddedDimmed": "#19117b",
     "diffRemovedDimmed": "#4b0b3d",
-    "diffAddedWord": "#052a0e",
+    "diffAddedWord": "#04148e",
     "diffRemovedWord": "#4e0e50"
   },
   "claudeUi": {
