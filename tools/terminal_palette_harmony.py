@@ -7,7 +7,7 @@ WHY: Evenness of the colors against one background is the part of "pop and
 WHAT: For each spec: the background's Oklab lightness; the lowest WCAG contrast
      of any code role against the background; for the six chromatic code roles
      the standard deviation of Oklab lightness and of chroma (lower is more
-     even), the smallest gap between neighbouring hues on the circle in degrees
+     even), the smallest gap between neighboring hues on the circle in degrees
      and that gap as a fraction of an even split (1.0 is evenly spaced); and
      for each diff background its signed Oklab lightness step from the terminal
      background and its WCAG contrast against it; and for each diff level the
@@ -47,7 +47,7 @@ def lch(color: str) -> np.ndarray:
 
 
 def hue_gaps(hues: np.ndarray) -> np.ndarray:
-    """Gaps in degrees between neighbouring hues around the circle."""
+    """Gaps in degrees between neighboring hues around the circle."""
     ordered = np.sort(np.mod(np.degrees(hues), 360))
     return np.diff(np.append(ordered, ordered[0] + 360))
 
