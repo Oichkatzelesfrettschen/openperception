@@ -748,6 +748,26 @@ def test_pinned_removed_diff_names_every_removed_level():
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
+def test_anchored_diff_searches_the_added_side_in_the_added_band(monkeypatch):
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    rule = family["diffSearch"]
+    del rule["removedFixed"]
+    problem = tf.Problem(family, spec["thresholds"])
+    bands = {}
+    grid = tf._diff_grid
+
+    def spy(problem, role_y, fg_y, lightness, hue_deg, band, min_chroma):
+        bands.setdefault(round(hue_deg % 360, 1), set()).add(band)
+        return grid(problem, role_y, fg_y, lightness, hue_deg, band, min_chroma)
+
+    monkeypatch.setattr(tf, "_diff_grid", spy)
+    tf.search_anchored_diff(problem, spec["codeRoles"], spec["foreground"])
+    # The added anchor searches addedBand; the removed anchor keeps hueBand.
+    assert bands.pop(rule["addedHue"]) == {rule["addedBand"]}
+    assert set().union(*bands.values()) == {rule["hueBand"]}
+
+
 def test_diff_anchors_reach_with_the_added_band():
     family, spec, _ = _dracula_problem()
     problem = tf.Problem(family, spec["thresholds"])
