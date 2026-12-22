@@ -788,7 +788,7 @@ def _salient_pairs(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Index pairs (added, removed) whose least Oklab distance over the vision
     models meets the CVD floor, computed in blocks of added rows."""
-    rows, cols = [], []
+    rows, cols = [np.empty(0, dtype=int)], [np.empty(0, dtype=int)]
     for s in range(0, lab_a.shape[1], 16):
         sep = np.linalg.norm(
             lab_a[:, s : s + 16, None, :] - lab_r[:, None, :, :], axis=3

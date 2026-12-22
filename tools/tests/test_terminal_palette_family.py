@@ -636,18 +636,16 @@ def test_salient_diff_keeps_the_dimmed_level_off_black():
         assert line >= dimmed + tf.DIFF_SALIENCE_GAP - 1e-3, diff
 
 
-def test_salient_diff_refuses_an_empty_side(monkeypatch):
+@pytest.mark.parametrize("empty", ["added", "removed"])
+def test_salient_diff_refuses_an_empty_side(monkeypatch, empty):
     family, spec, _ = _dracula_problem()
     problem = tf.Problem(family, spec["thresholds"])
     models = problem.models.apply(np.zeros((1, 3))).shape[0]
-    # Added keeps one candidate and removed none, which reached np.argmax on
-    # an empty sequence before the guard.
-    sides = iter(
-        [
-            (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1)),
-            (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0)),
-        ]
-    )
+    one = (np.zeros((1, 3)), np.zeros((models, 1, 3)), np.ones(1), np.zeros(1))
+    none = (np.zeros((0, 3)), np.zeros((models, 0, 3)), np.zeros(0), np.zeros(0))
+    # An empty removed side reached np.argmax on an empty sequence, and an
+    # empty added side np.concatenate of no blocks, before the guard.
+    sides = iter([none, one] if empty == "added" else [one, none])
     monkeypatch.setattr(tf, "_salient_side", lambda *a: next(sides))
     with pytest.raises(ValueError, match="no diff pair meets the floors"):
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
