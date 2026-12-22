@@ -277,6 +277,6 @@ to external URLs.
   the floors.
 - [x] T145 Find an added diff partner for the Dracula mauve other than green
   that meets every floor (`docs/terminal-palette-families.md`, "An added
-  partner for the mauve band (T145)"). Ultramarine alone keeps every band at
-  salience 0.2 or more; the added bands take #0e1781, #19117b and #04148e with
+  partner for the mauve band (T145)"). Of the hues other than green, ultramarine
+  alone keeps every band at salience 0.2 or more; the added bands take #0e1781, #19117b and #04148e with
   the mauve pinned, at a measured cost in comment contrast and grayscale.

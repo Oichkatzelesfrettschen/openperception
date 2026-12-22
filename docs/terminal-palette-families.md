@@ -172,17 +172,18 @@ The owner read the green and mauve pair as off together (2026-12-22). With
 the removed bands pinned at #540e40, #4b0b3d and #4e0e50 (`removedFixed`), the
 added side was searched at 5-degree Oklab hue centers around the circle, each
 in a 7.5-degree band. Two families keep every band at salience 0.2 or more:
-green (130 to 150 degrees) and ultramarine (260 to 275).
+green (135 to 150 degrees) and ultramarine (260 to 275).
 
 | Added hue (Oklab degrees) | Outcome against the pinned mauve |
 |---|---|
 | 0 to 20, wine | meets the separation floor; dimmed salience 0.147 to 0.149 |
 | 25 to 55, rust | meets the separation floor; dimmed salience 0.152 to 0.154 |
 | 60 to 115, amber, gold, olive | no dimmed band meets the 0.103 floor; Brettel tritan binds at 80 and 100 |
-| 120 to 155, olive green, green | meets every floor; dimmed salience 0.17 to 0.20 |
+| 120 to 155, olive green, green | meets every floor; dimmed salience 0.17 to 0.20, at least 0.2 from 135 to 150 |
 | 160 to 240, teal, cyan, azure | no dimmed band meets the floor; protan and deutan models bind at 170 to 230 |
-| 255, 280 to 355, navy, violet, magenta | meets the floor; dimmed salience 0.127 to 0.145 |
+| 255, navy | meets the floor; dimmed salience 0.131 |
 | 260 to 275, ultramarine | meets every floor; dimmed salience 0.290 to 0.294 |
+| 280 to 355, violet, magenta | meets the floor; dimmed salience 0.127 to 0.145 |
 
 Protan and deutan vision drop the red component that sets mauve apart from
 blue-green, so teal and azure collapse onto it; tritan vision moves gold
@@ -204,11 +205,12 @@ Schloss and Palmer found pair preference and harmony both rise with hue
 similarity, and pairs of strongly contrasting hue judged neither; green sits
 about 160 degrees from mauve in Oklab hue, ultramarine about 75. The Ou and
 Luo model, now `diffHarmony` in `terminal_palette_harmony.py`, scores the line
-pairs at -0.95 (green) and -0.86 (ultramarine). That gap is smaller than the
-implementation's reproduction error: over the 1431 pairs of the paper's 54
-stimuli it spans -1.16 to 1.37 against the published -1.24 to 1.39 (checked
-outside this repository against the paper's Table I), and the bands near
-CIELAB L* 10 lie below the stimuli's L* 34 to 80. Costa and Mazzaferri rated
+pairs at -0.95 (green) and -0.86 (ultramarine), a gap of 0.09. Over the 1431
+pairs of the paper's 54 stimuli the implementation spans -1.16 to 1.37 against
+the published -1.24 to 1.39 (checked outside this repository against the
+paper's Table I), a 0.08 shortfall at the low end, and the bands near CIELAB
+L* 10 lie below the stimuli's L* 34 to 80; the model therefore gives no
+reliable ranking of the two pairs. Costa and Mazzaferri rated
 blues the most pleasant single hues and found base-color effects larger than
 hue-contrast effects in pairs. Schnizer, Fuchs and Mayer add adjacent
 luminance contrast to categorical palette design, the term on which
