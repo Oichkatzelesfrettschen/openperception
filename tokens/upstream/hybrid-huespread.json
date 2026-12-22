@@ -74,7 +74,7 @@
         "plain": "#cad3f5",
         "red": "#ff5555",
         "added": "#a6da95",
-        "removed": "#ed8696"
+        "removed": "#ff79c6"
       }
     }
   },
@@ -84,8 +84,15 @@
   "diffSearch": {
     "objective": "salient",
     "hueBand": 30,
-    "minChroma": 0.04
+    "minChroma": 0.04,
+    "addedHue": 145,
+    "addedBand": 15,
+    "addedChroma": [
+      0.015,
+      0.025
+    ]
   },
+  "diffNotes": "Added takes a grayed green, Oklab hue 145 within 15 degrees at chroma 0.015 to 0.025 (addedHue, addedBand, addedChroma), since green and mauve clash in normal vision (owner, 2026-12-22). Removed anchors on Dracula pink in place of Catppuccin maroon: a grayed partner keeps the separation floor in protan and deutan simulation only when the removed band carries more blue.",
   "claudeStatus": {
     "success": 2,
     "error": 1,

@@ -919,3 +919,32 @@ def test_hue_spread_hybrid_takes_the_widest_least_hue_gap():
     best = max(least_gap(list(c)) for c in itertools.product(*hues))
     assert least_gap(picked) == pytest.approx(best)
     assert least_gap(picked) == pytest.approx(43.57, abs=0.01)
+
+
+def test_hue_spread_hybrid_diff_is_a_grayed_green_against_plum():
+    upstream = ROOT / "tokens" / "upstream"
+    family = json.loads((upstream / "hybrid-huespread.json").read_text("utf-8"))
+    # The code roles of the build on #1c1c1e; the spec itself stays untracked.
+    roles = {
+        name: {"color": color}
+        for name, color in {
+            "keyword": "#ba9bbf",
+            "type": "#61cefd",
+            "function": "#879fff",
+            "string": "#a5e391",
+            "number": "#d3c500",
+            "constant": "#ed9770",
+            "comment": "#7784b7",
+            "plain": "#f9dddc",
+        }.items()
+    }
+    thresholds = {**tp.load_spec()["thresholds"], **family["thresholds"]}
+    problem = tf.Problem(family, thresholds, background="#1c1c1e")
+    assert tf.family_diff(problem, roles, roles["plain"]["color"]) == {
+        "diffAdded": "#263025",
+        "diffRemoved": "#67165c",
+        "diffAddedDimmed": "#212c21",
+        "diffRemovedDimmed": "#670f54",
+        "diffAddedWord": "#2b362a",
+        "diffRemovedWord": "#651367",
+    }

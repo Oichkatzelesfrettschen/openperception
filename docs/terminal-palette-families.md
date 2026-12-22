@@ -236,6 +236,27 @@ recomputes it), at text 6.5:1 and separation 0.09 with a build tolerance of
 under Viénot 1999 protan (keyword and comment), a model outside the build's
 set, against the 0.09 floor, so the spec stays untracked.
 
+The hybrid's diff pair was green and mauve, which clash in normal vision
+(owner, 2026-12-22). `addedChroma` in `diffSearch` bounds the added side's
+Oklab chroma, so that side can be a gray or a grayed hue. On the hybrid's code
+roles at #1c1c1e:
+
+| Added side | Removed anchor | Line pair | Added band to terminal | Band to band, line and word |
+|---|---|---|---|---|
+| green, chroma 0.08 to 0.09 | maroon | #103a08, #61154d | 1.32:1 | 1.06:1, 1.02:1 |
+| green-gray, 0.025 to 0.04 | pink | #263725, #671460 | 1.34:1 | 1.11:1, 1.02:1 |
+| grayer green, 0.015 to 0.025 | pink | #263025, #67165c | 1.24:1 | 1.21:1, 1.11:1 |
+| neutral gray, level step 0.008 | pink | #2b2b2b, #631b61 | 1.20:1 | 1.25:1, 1.20:1 |
+
+Every row passes all 176 checks. With the maroon anchor, green-gray passes at
+a level step of 0.010 and fails at 0.015, and the two grayer sides fail at
+every step tried down to 0.008: protan and deutan vision keep the blue in the
+removed band, and the pink anchor admits more of it. Neutral gray fails at
+0.015 with either anchor. The family file takes the grayer green (owner pick,
+2026-12-22): line #263025 and #67165c, word #2b362a and #651367, dimmed
+#212c21 and #670f54. The least diff separation in the sweep is 0.0937 over
+the Machado, Brettel and Viénot models. The cost is a fainter added band.
+
 ### The 30-degree Catppuccin (T141)
 
 A build that accepts a worst scaled constraint of -0.01 reaches Catppuccin at
