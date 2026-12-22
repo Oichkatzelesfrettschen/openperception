@@ -152,7 +152,7 @@ least salience to 0.214: on black the line backgrounds are #082404 and
 levels of a side stand 0.017 to 0.022 apart in the worst vision model
 (0.020 to 0.081 under the first version). Larger steps buy level separation
 with visibility: a step of 0.03 gives 0.022 to 0.044 between levels and a
-least salience of 0.173. The comment role caps band salience near 0.29 at
+least salience of 0.173. In green and mauve, the comment role caps band salience near 0.29 at
 3:1 (without it, 0.31; without the comment, constant and number floors,
 0.36), so brighter bands need lighter low-contrast roles or a lower diff
 contrast floor.
@@ -165,6 +165,54 @@ reaches 0.200, maroon 0.181, and pink and mauve 0.223. The consensus family
 keeps its least-chroma diff backgrounds: its family file votes the Dracula
 and Catppuccin reds with the OpenPerception navy and maroon bands, predates
 the pink and mauve anchors, and its palette stays a negative result.
+
+### An added partner for the mauve band (T145)
+
+The owner read the green and mauve pair as off together (2026-12-22). With
+the removed bands pinned at #540e40, #4b0b3d and #4e0e50 (`removedFixed`), the
+added side was searched at 5-degree Oklab hue centers around the circle, each
+in a 7.5-degree band. Two families keep every band at salience 0.2 or more:
+green (130 to 150 degrees) and ultramarine (260 to 275).
+
+| Added hue (Oklab degrees) | Outcome against the pinned mauve |
+|---|---|
+| 0 to 20, wine | meets the separation floor; dimmed salience 0.147 to 0.149 |
+| 25 to 55, rust | meets the separation floor; dimmed salience 0.152 to 0.154 |
+| 60 to 115, amber, gold, olive | no dimmed band meets the 0.103 floor; Brettel tritan binds at 80 and 100 |
+| 120 to 155, olive green, green | meets every floor; dimmed salience 0.17 to 0.20 |
+| 160 to 240, teal, cyan, azure | no dimmed band meets the floor; protan and deutan models bind at 170 to 230 |
+| 255, 280 to 355, navy, violet, magenta | meets the floor; dimmed salience 0.127 to 0.145 |
+| 260 to 275, ultramarine | meets every floor; dimmed salience 0.290 to 0.294 |
+
+Protan and deutan vision drop the red component that sets mauve apart from
+blue-green, so teal and azure collapse onto it; tritan vision moves gold
+toward pink. Letting the mauve take any lightness within 12.5 degrees of its
+hue opens gold, teal, cyan and azure only with the removed line band darkened
+to #160716 through #210b1a (salience 0.15 to 0.17), the near-black band the
+owner rejected on 2026-12-21. `addedHue` 265 with `addedBand` 7.5 gives line #0e1781, dimmed
+#19117b and word #04148e: salience 0.29 to 0.32, all 176 checks, and a sweep
+worst of 0.1096 across the twenty-severity models. Blue light carries little
+luminance, so ultramarine passes the cap that the comment floor sets on green
+and mauve. The costs are measured: the comment role reads 3.11 to 3.31 on the
+added bands (3.46 to 3.86 on green), the constant role 4.98 to 5.29 (5.54 to
+6.18), adjacent added levels stand 0.011 to 0.015 apart in the worst vision
+model, and the achromat sweep puts ultramarine and mauve 0.001 to 0.011 apart
+(green 0.035 to 0.059), so in grayscale the + and - markers alone tell the
+sides apart. The Modus themes replace green with blue in deuteranopia diffs.
+
+Schloss and Palmer found pair preference and harmony both rise with hue
+similarity, and pairs of strongly contrasting hue judged neither; green sits
+about 160 degrees from mauve in Oklab hue, ultramarine about 75. The Ou and
+Luo model, now `diffHarmony` in `terminal_palette_harmony.py`, scores the line
+pairs at -0.95 (green) and -0.86 (ultramarine). That gap is smaller than the
+implementation's reproduction error: over the 1431 pairs of the paper's 54
+stimuli it spans -1.16 to 1.37 against the published -1.24 to 1.39 (checked
+outside this repository against the paper's Table I), and the bands near
+CIELAB L* 10 lie below the stimuli's L* 34 to 80. Costa and Mazzaferri rated
+blues the most pleasant single hues and found base-color effects larger than
+hue-contrast effects in pairs. Schnizer, Fuchs and Mayer add adjacent
+luminance contrast to categorical palette design, the term on which
+ultramarine and mauve, at 1.46:1 and 1.51:1 against black, score near zero.
 
 ### Terminal background
 
@@ -380,9 +428,13 @@ implement it.
 - Stone, Szafir and Setlur (2014), Color and Imaging Conference, doi:10.2352/cic.2014.22.1.art00045, and Szafir (2017), IEEE TVCG, doi:10.1109/tvcg.2017.2744359: color difference thresholds that grow as marks shrink.
 - Gramazio, Laidlaw and Schloss (2016), IEEE TVCG, doi:10.1109/tvcg.2016.2598918: discriminable and preferable categorical palettes.
 - Lin, Fortuna, Kulkarni, Stone and Heer (2013), Computer Graphics Forum, doi:10.1111/cgf.12127: semantically resonant colors.
+- Schloss and Palmer (2011, online 2010), Attention, Perception and Psychophysics, doi:10.3758/s13414-010-0027-0: pair preference, harmony and hue similarity.
+- Costa and Mazzaferri (2026), Psychology of Aesthetics, Creativity, and the Arts, doi:10.1037/aca0000911: evaluations and visual evoked potentials for single and combined colors.
+- Schnizer, Fuchs and Mayer (2026), Mensch und Computer, doi:10.1145/3820253.3831377: adjacency-aware categorical palettes.
+- Stavrou (2021), protesilaos.com/codelog/2021-02-25-modus-themes-diffs-deuteranopia, read 2026-12-22: the Modus themes option that replaces green with blue in diff buffers for deuteranopia.
 - Sarkar (2015), PPIG, OpenAlex W2891983174 (no DOI); Beelders and du Plessis (2015), Journal of Eye Movement Research, doi:10.16910/jemr.9.1.1; Hannebauer, Hesenius and Gruhn (2018), Empirical Software Engineering, doi:10.1007/s10664-017-9579-0: measured effects of syntax coloring on reading and comprehension.
 
-OpenAlex resolved each DOI above on 2026-12-20, and the five entries before this line on 2026-12-21.
+OpenAlex resolved each DOI above on 2026-12-20, the five entries before this line on 2026-12-21, and the Schloss and Palmer, Costa and Mazzaferri, and Schnizer, Fuchs and Mayer entries on 2026-12-22.
 
 ## Reproduce
 
