@@ -722,10 +722,59 @@ def search_anchored_diff(
     return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
 
 
+def _salient_added(
+    problem: Problem,
+    fixed: dict[str, str],
+    side: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    floor: float,
+) -> dict:
+    """Added bands against removed bands the family pins as hex.
+
+    Each added level keeps the CVD floor from the pinned removed band of its
+    level, and the added salience steps down by DIFF_SALIENCE_GAP from word to
+    line to dimmed; the search maximizes the dimmed, then the line, then the
+    word salience. The pinned bands keep their own steps."""
+    lin, lab, sal, gap = side
+    value = sal - DIFF_TIE_WEIGHT * gap
+    step = DIFF_SALIENCE_GAP
+    clear = {}
+    for added, removed in DIFF_LIGHTNESS:
+        seen = problem.models.apply(np.array([tp.linear_rgb(fixed[removed])]))
+        pinned = tps.to_oklab(seen.reshape(-1, 3))
+        sep = np.linalg.norm(lab - pinned[:, None, :], axis=2).min(axis=0)
+        clear[added] = sep >= floor
+    word = clear["diffAddedWord"]
+    top_word = sal[word].max() if word.any() else -np.inf
+    line = clear["diffAdded"] & (sal + step <= top_word)
+    top_line = sal[line].max() if line.any() else -np.inf
+    dimmed = clear["diffAddedDimmed"] & (sal + step <= top_line)
+    out = {}
+    allowed = np.ones(len(sal), dtype=bool)
+    for (added, removed), within in (
+        (("diffAddedDimmed", "diffRemovedDimmed"), dimmed),
+        (("diffAdded", "diffRemoved"), line),
+        (("diffAddedWord", "diffRemovedWord"), word),
+    ):
+        candidates = np.flatnonzero(allowed & within)
+        if not len(candidates):
+            raise ValueError(f"no added band meets the floors at {added}")
+        p = int(candidates[np.argmax(value[candidates])])
+        out[added] = tps.to_hex(lin[p][None])[0]
+        out[removed] = fixed[removed].lower()
+        allowed = sal >= sal[p] + step
+    return {k: out[k] for pair in DIFF_LIGHTNESS for k in pair}
+
+
 def _diff_anchors(problem: Problem, band: float) -> tuple[float, float]:
     """The added and removed anchor hues in degrees; their bands must be disjoint."""
     targets = problem.targets
-    hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
+    rule = problem.family.get("diffSearch", {})
+    # addedHue, an Oklab hue in degrees, replaces the added code role's hue,
+    # so the added band can take a hue no code role carries.
+    if "addedHue" in rule:
+        hue_added = float(rule["addedHue"]) % 360
+    else:
+        hue_added = math.degrees(targets[problem.family["diff"]["added"]][2]) % 360
     hue_removed = math.degrees(targets[problem.family["diff"]["removed"]][2]) % 360
     # Disjoint bands keep added and removed from trading places, the role the
     # warm and cool halves play in search_diff.
@@ -811,7 +860,9 @@ def search_salient_diff(
     on each side the line band stands at least DIFF_SALIENCE_GAP less salient
     than the word band, and the dimmed band as much less than the line band.
     The search maximizes the least salient pair over the three levels (the
-    dimmed level), then the line level, then the word level.
+    dimmed level), then the line level, then the word level. A family that
+    records removedFixed keeps those removed bands and searches the added side
+    alone, in addedBand around addedHue when it records them.
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
@@ -822,8 +873,18 @@ def search_salient_diff(
     floor = problem.t["minCvdDistance"] * problem.sep_margin
     low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
     lin_a, lab_a, sal_a, gap_a = _salient_side(
-        problem, role_y, fg_y, hue_added, band, min_chroma, low
+        problem,
+        role_y,
+        fg_y,
+        hue_added,
+        float(rule.get("addedBand", band)),
+        min_chroma,
+        low,
     )
+    if "removedFixed" in rule:
+        return _salient_added(
+            problem, rule["removedFixed"], (lin_a, lab_a, sal_a, gap_a), floor
+        )
     lin_r, lab_r, sal_r, gap_r = _salient_side(
         problem, role_y, fg_y, hue_removed, band, min_chroma, low
     )
