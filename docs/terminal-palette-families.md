@@ -233,8 +233,37 @@ Catppuccin, the choice of the 64 with the widest least hue gap (43.6°, a test
 recomputes it), at text 6.5:1 and separation 0.09 with a build tolerance of
 0.002. `build --background '#1c1c1e'` reproduces the picked code roles
 (45°, ceiling 1.5) and passes all 176 checks, but the sweep reads 0.0899
-under Viénot 1999 protan (keyword and comment), a model outside the build's
-set, against the 0.09 floor, so the spec stays untracked.
+under Viénot 1999 protan (keyword and comment), a model the build constrains
+and the 176 checks omit, against the 0.09 floor, so the spec stays untracked.
+
+The hybrid's diff pair was green and mauve, which clash in normal vision
+(owner, 2026-12-22). `addedChroma` in `diffSearch` bounds the added side's
+Oklab chroma under the salient objective, sampled from the least in steps of
+0.005, so that side can be a gray or a grayed hue. On the hybrid's code roles at
+#1c1c1e, with the removed side anchored on Catppuccin red (#ed8696) or Dracula
+pink (#ff79c6):
+
+| Added side | Removed anchor | Line pair | Added band to terminal | Band to band, line and word |
+|---|---|---|---|---|
+| green, chroma 0.08 to 0.09 | red | #103a08, #61154d | 1.32:1 | 1.06:1, 1.06:1 |
+| green-gray, 0.025 to 0.04 | pink | #263725, #671460 | 1.34:1 | 1.11:1, 1.02:1 |
+| grayer green, 0.015 to 0.025 | pink | #263025, #67165c | 1.24:1 | 1.21:1, 1.11:1 |
+| neutral gray, level step 0.008 | pink | #2b2b2b, #631b61 | 1.20:1 | 1.25:1, 1.20:1 |
+
+Every row passes all 176 checks. Level steps of 0.015, 0.0125, 0.010 and 0.008
+were tried. With the red anchor, green-gray fails at 0.015 and 0.0125 and
+passes at 0.010, and the two grayer sides fail at all four. With the pink
+anchor, neutral gray passes at 0.008 alone. For the grayer green, the best
+separation of any pair whose added band has salience 0.05 or more is 0.0987
+with the red anchor, where Machado protan at 0.8 and 0.9 and the deutan models
+bind, and 0.1199 with pink, against a target of 0.0927 that all three stepped
+levels must meet. hypothesis: the pink anchor helps because protan and deutan
+vision keep the blue in the removed band.
+
+The family file takes the grayer green (owner pick, 2026-12-22): line #263025
+and #67165c, word #2b362a and #651367, dimmed #212c21 and #670f54. The least
+diff separation in the sweep is 0.0937 over the Machado, Brettel and Viénot
+models. The cost is a fainter added band.
 
 ### The 30-degree Catppuccin (T141)
 
@@ -268,7 +297,7 @@ accepted at separation margins of 1, 1.5 and 2 percent, each rebuild reading
 a sweep worst of 0.1007 or 0.1008. Started at the 30° palette, the same solve
 is accepted at 1 and 1.5 percent (all 176 checks pass) but reads sweep worsts
 of 0.0999 (Machado tritan at severity 0.8, green and cyan) and 0.0996 (Viénot
-1999, a model outside the build's set), and at 2 percent, where the 45°
+1999, a model the 176 checks omit), and at 2 percent, where the 45°
 control is accepted, no 30° start meets the floors (best worst constraint
 -0.001). Near the four-severity 30° palette no 30° Catppuccin passes the
 sweep; a 30° palette far from it stays unsearched.
