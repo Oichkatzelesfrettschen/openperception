@@ -134,16 +134,37 @@ The least-chroma pair left the removed line band at Oklab lightness 0.18
 the search takes, inside the same hue bands, the pair whose least Oklab
 distance from the terminal background over every vision model is largest,
 with each band at Oklab lightness at least 0.04 above the background and at
-least 0.08, and every code role at 4.5:1 on it (3:1 for the comment). The word level takes the most
-salient pair and the line and dimmed levels each stand at least 0.015 less
-salient.
-On black the line backgrounds become #0b2103 and #4a0a42 (Oklab L 0.22 and
-0.29), the word backgrounds #0b2c05 and #510c4c, and the dimmed backgrounds
-#010d01 and #320533; the spec passes all 176 checks. The comment role caps
-band lightness near L 0.30 at 3:1, and green and pink still separate by
-lightness alone, so one side of each pair stays dark: the salient search puts
-green there. A step of 0.03 between levels found no dimmed pair that keeps
-the separation floor; 0.015 does.
+least 0.08, and every code role at 4.5:1 on it (3:1 for the comment). Each
+level is an added and removed pair that keeps the separation floor; on each
+side the line band stands at least 0.015 less salient than the word band and
+the dimmed band at least 0.015 less than the line band. The search maximizes
+the least salient pair over the three levels, then the line pair, then the
+word pair.
+
+A first version took the most salient word pair and capped both bands of each
+lower level under the weaker band of the level above. Green and pink separate
+by lightness at these levels, so each level lost the pair's lightness offset
+and the dimmed added band fell to #010d01 (salience 0.141, 1.06:1 against
+black), near black. The joint search keeps the steps per side and lifts the
+least salience to 0.214: on black the line backgrounds are #082404 and
+#540e40, the word backgrounds #052a0e and #4e0e50, and the dimmed backgrounds
+#061f03 (1.21:1) and #4b0b3d; the spec passes all 176 checks. The adjacent
+levels of a side stand 0.017 to 0.022 apart in the worst vision model
+(0.020 to 0.081 under the first version). Larger steps buy level separation
+with visibility: a step of 0.03 gives 0.022 to 0.044 between levels and a
+least salience of 0.173. The comment role caps band salience near 0.29 at
+3:1 (without it, 0.31; without the comment, constant and number floors,
+0.36), so brighter bands need lighter low-contrast roles or a lower diff
+contrast floor.
+
+Catppuccin takes the same search with green and mauve, the green-plum pair the
+owner chose for Dracula, in place of the least-chroma navy and rust: line
+#0b2906 and #500f4b, word #062f11 and #520e54, dimmed #0a2103 and #490b44,
+least salience 0.223, all 176 checks. Of the Catppuccin removed anchors, red
+reaches 0.200, maroon 0.181, and pink and mauve 0.223. The consensus family
+keeps its least-chroma diff backgrounds: its family file votes the Dracula
+and Catppuccin reds with the OpenPerception navy and maroon bands, predates
+the pink and mauve anchors, and its palette stays a negative result.
 
 ### Terminal background
 
@@ -154,8 +175,16 @@ start met the stock floors (text 7:1, separation 0.10); Catppuccin missed by
 0.037 at #121212 and 0.085 at #1e1e2e. At text 6.5:1 and separation 0.09,
 Dracula and two Dracula+Catppuccin hybrids passed on #1c1c1e, and Catppuccin
 missed by 0.025; at 6.0:1 and 0.08 every family passed. The owner kept the
-black background (2026-12-21), so no gray spec is tracked; the candidates and
-their records stay outside the repository.
+black background (2026-12-21), so no gray spec is tracked.
+
+`tokens/upstream/hybrid-huespread.json` records the hybrid the owner picked
+on #1c1c1e before keeping black: each chromatic role from Dracula or
+Catppuccin, the choice of the 64 with the widest least hue gap (43.6°, a test
+recomputes it), at text 6.5:1 and separation 0.09 with a build tolerance of
+0.002. `build --background '#1c1c1e'` reproduces the picked code roles
+(45°, ceiling 1.5) and passes all 176 checks, but the sweep reads 0.0899
+under Viénot 1999 protan (keyword and comment), a model outside the build's
+set, against the 0.09 floor, so the spec stays untracked.
 
 ### The 30-degree Catppuccin (T141)
 
@@ -181,6 +210,17 @@ The tracked 45° spec scores -0.0035 in the second problem (three of 4587
 constraints negative, all from hex rounding of the identity block), so the
 solver's starts miss a nearly feasible point and those runs leave open
 whether a 30° palette passes the sweep (T144).
+
+A warm start settles the solver question (T144). With every sweep severity
+constrained, a 1 percent separation margin and SLSQP started at a given
+palette, the tracked 45° spec is accepted in 125 s and its rebuild reads a
+sweep worst of 0.1008. Started at the 30° palette, the same solve is
+accepted (check 176 of 176) and lifts Brettel tritan to 0.1001, but the
+sweep worst moves to Machado tritan at severity 0.8 (green and cyan, the
+base hues) at 0.0999. At the build's 3 percent margin no 30° start near that
+palette meets the floors (best worst constraint -0.006). The warm route finds
+no 30° Catppuccin that passes the sweep; a 30° palette far from the
+four-severity one stays unsearched.
 
 Between the two palettes the code roles move by CIEDE2000 (Sharma, Wu and
 Dalal 2005) 0.2 to 1.9, except constant at 3.8; the diff line and dimmed
