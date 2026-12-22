@@ -737,6 +737,11 @@ def _salient_added(
     level keeps the CVD floor from the pinned removed band of its level, and
     the added salience steps down the same way; the search maximizes the
     dimmed, then the line, then the word salience."""
+    expected = {removed for _, removed in DIFF_LIGHTNESS}
+    if set(fixed) != expected:
+        raise ValueError(
+            f"removedFixed names {sorted(fixed)}; it must name {sorted(expected)}"
+        )
     lin, lab, sal, gap = side
     value = sal - DIFF_TIE_WEIGHT * gap
     step = DIFF_SALIENCE_GAP
@@ -787,10 +792,10 @@ def _salient_added(
 
 
 def _diff_anchors(
-    problem: Problem, band: float, added_band: float | None = None
+    problem: Problem, band: float, added_band: float
 ) -> tuple[float, float]:
-    """The added and removed anchor hues in degrees; the added band (added_band,
-    or band) and the removed band must be disjoint."""
+    """The added and removed anchor hues in degrees; the added band and the
+    removed band must be disjoint."""
     targets = problem.targets
     rule = problem.family.get("diffSearch", {})
     # addedHue, an Oklab hue in degrees, replaces the added code role's hue,
@@ -803,7 +808,7 @@ def _diff_anchors(
     # Disjoint bands keep added and removed from trading places, the role the
     # warm and cool halves play in search_diff.
     apart = abs((hue_added - hue_removed + 180) % 360 - 180)
-    reach = band + (band if added_band is None else added_band)
+    reach = band + added_band
     if apart <= reach:
         raise ValueError(
             f"diff hue bands overlap: anchors {apart:.1f} degrees apart, "

@@ -739,6 +739,15 @@ def test_pinned_removed_diff_refuses_a_pin_off_its_floors(key, color, reason):
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
+def test_pinned_removed_diff_names_every_removed_level():
+    family, spec, _ = _dracula_problem()
+    family = json.loads(json.dumps(family))
+    del family["diffSearch"]["removedFixed"]["diffRemovedWord"]
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="it must name"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
 def test_diff_anchors_reach_with_the_added_band():
     family, spec, _ = _dracula_problem()
     problem = tf.Problem(family, spec["thresholds"])
