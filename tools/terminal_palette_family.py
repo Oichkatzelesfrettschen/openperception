@@ -840,6 +840,7 @@ def _salient_side(
     band: float,
     min_chroma: float,
     low: float,
+    max_chroma: float = 0.2,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Every background in the hue band from lightness `low` up that keeps the
     text floors, as linear RGB, Oklab per vision model, salience and hue gap.
@@ -850,7 +851,7 @@ def _salient_side(
     for lightness in np.arange(low, 0.7, 0.01):
         for degrees in np.arange(hue_deg - band, hue_deg + band + 0.1, 2.5):
             hue = math.radians(degrees % 360)
-            top = min(0.9 * tps.max_chroma(lightness, hue), 0.2)
+            top = min(0.9 * tps.max_chroma(lightness, hue), max_chroma)
             gap = float(hue_gap(np.array(hue), math.radians(hue_deg)))
             rows += [
                 (lightness, chroma, hue, gap)
@@ -901,7 +902,9 @@ def search_salient_diff(
     The search maximizes the least salient pair over the three levels (the
     dimmed level), then the line level, then the word level. A family that
     records removedFixed keeps those removed bands and searches the added side
-    alone, in addedBand around addedHue when it records them.
+    alone, in addedBand around addedHue when it records them. addedChroma, a
+    least and greatest Oklab chroma, replaces minChroma on the added side, so
+    that side can be a gray or a grayed hue.
     """
     rule = problem.family["diffSearch"]
     band = float(rule["hueBand"])
@@ -912,8 +915,12 @@ def search_salient_diff(
     fg_y = tp.relative_luminance(foreground)
     floor = problem.t["minCvdDistance"] * problem.sep_margin
     low = max(problem.bg_lightness + DIFF_MIN_STEP, DIFF_MIN_LEVEL)
+    least, greatest = rule.get("addedChroma", (min_chroma, 0.2))
+    if not 0 <= least <= greatest:
+        raise ValueError(f"addedChroma {least} to {greatest} is not a chroma range")
+    # The grid's stop is exclusive; the offset keeps the greatest chroma in it.
     lin_a, lab_a, sal_a, gap_a = _salient_side(
-        problem, role_y, fg_y, hue_added, added_band, min_chroma, low
+        problem, role_y, fg_y, hue_added, added_band, least, low, greatest + 1e-9
     )
     if "removedFixed" in rule:
         return _salient_added(

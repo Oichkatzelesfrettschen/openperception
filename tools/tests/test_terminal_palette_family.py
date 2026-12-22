@@ -748,6 +748,39 @@ def test_pinned_removed_diff_names_every_removed_level():
         tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
 
 
+def test_salient_diff_holds_the_added_side_in_its_chroma_range():
+    import terminal_palette_search as tps
+
+    family, spec, _ = _dracula_problem()
+    family = _green_pink(family)
+    problem = tf.Problem(family, spec["thresholds"])
+
+    def added_chroma(diff: dict) -> list[float]:
+        return [
+            float(tps.linear_to_lch(np.array([tp.linear_rgb(diff[key])]))[0][1])
+            for key, _ in tf.DIFF_LIGHTNESS
+        ]
+
+    free = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    # Without the range the green side takes more chroma than a green-gray holds.
+    assert max(added_chroma(free)) > 0.05
+    family["diffSearch"]["addedChroma"] = [0.025, 0.04]
+    diff = tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+    # Rounding to hex moves a dark color's chroma by under 0.004.
+    assert all(0.021 <= c <= 0.044 for c in added_chroma(diff)), diff
+    assert not [f for f in tp.check({**spec, "diff": diff}) if f.status == "FAIL"]
+
+
+@pytest.mark.parametrize("chroma", [[0.04, 0.02], [-0.01, 0.02]])
+def test_salient_diff_refuses_a_malformed_chroma_range(chroma):
+    family, spec, _ = _dracula_problem()
+    family = _green_pink(family)
+    family["diffSearch"]["addedChroma"] = chroma
+    problem = tf.Problem(family, spec["thresholds"])
+    with pytest.raises(ValueError, match="is not a chroma range"):
+        tf.search_salient_diff(problem, spec["codeRoles"], spec["foreground"])
+
+
 def test_anchored_diff_searches_the_added_side_in_the_added_band(monkeypatch):
     family, spec, _ = _dracula_problem()
     family = json.loads(json.dumps(family))
